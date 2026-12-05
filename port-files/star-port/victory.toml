@@ -1,0 +1,12 @@
+# Star Project: where the game is. Paths must be OUTSIDE this folder - the layer's
+# asset-policy guard refuses a game that lives inside the port (it is not ours to carry).
+# VICTORY_GAME_DIR in the environment wins over this file.
+[paths]
+game_dir = 'C:\Users\hddrf\Downloads\GTA.6.Recomp-InsaneRamZes\Game'
+
+# The warmed cache of translated shaders and image patches is shared with the old launcher on
+# purpose (%LOCALAPPDATA%\victory\cache): a new build reuses it, so the first start of this port
+# does not translate 25,000 shaders again. Uncomment to keep a cache of its own.
+# cache_dir = 'C:\Users\hddrf\AppData\Local\victory\cache-performance'
+
+test_titles = []

@@ -1,0 +1,32 @@
+﻿<Data Version="4">
+  <Items>
+    <UserGame>
+      <GameId>08171caa-d501-4f4d-9bfb-278a928e96cc</GameId>
+      <ComputerId>bc2e35a2-5c8f-39ca-25db-6ee9c07dce5d</ComputerId>
+      <ProfileId>00000000-0000-0000-0000-000000000000</ProfileId>
+      <FileName>victory-3d-rtx-pareto-residency.exe</FileName>
+      <FileProductName>victory-3d-rtx-pareto-residency.exe</FileProductName>
+      <FileVersion>0.0.0.0</FileVersion>
+      <FullPath>C:\Users\hddrf\Downloads\GTA.6.Recomp-InsaneRamZes\Launcher\victory-3d-rtx-pareto-residency.exe</FullPath>
+      <EnableMask>0</EnableMask>
+      <CompanyName />
+      <ProcessorArchitecture>4</ProcessorArchitecture>
+      <EmulationType>0</EmulationType>
+      <AutoMapMask>0</AutoMapMask>
+      <HookMask>0</HookMask>
+      <XInputMask>20224</XInputMask>
+      <XInputPath />
+      <DInputMask>256</DInputMask>
+      <DInputFile>asiloader.dll</DInputFile>
+      <FakeVID>0</FakeVID>
+      <FakePID>0</FakePID>
+      <Timeout>-1</Timeout>
+      <Weight>1</Weight>
+      <Checksum>00000000-0000-0000-0000-000000000000</Checksum>
+      <Comment />
+      <IsEnabled>true</IsEnabled>
+      <DateCreated>2026-11-29T10:30:06.703258+07:00</DateCreated>
+      <DateUpdated>2026-11-29T10:30:06.703258+07:00</DateUpdated>
+    </UserGame>
+  </Items>
+</Data>

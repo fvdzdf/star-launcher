@@ -1,0 +1,24 @@
+﻿<Data Version="4">
+  <Items>
+    <Summary>
+      <SummaryId>00000000-0000-0000-0000-000000000000</SummaryId>
+      <Users>45817</Users>
+      <PadSettingChecksum>aeb7b6b6-a9fc-8f41-bc69-178470e052fd</PadSettingChecksum>
+      <ProductGuid>09cc054c-0000-0000-0000-504944564944</ProductGuid>
+      <ProductName>Wireless Controller</ProductName>
+      <DateCreated>0001-01-01T00:00:00</DateCreated>
+      <DateUpdated>0001-01-01T00:00:00</DateUpdated>
+      <Weight>0</Weight>
+    </Summary>
+    <Summary>
+      <SummaryId>00000000-0000-0000-0000-000000000000</SummaryId>
+      <Users>22084</Users>
+      <PadSettingChecksum>882c47e2-2fab-05dd-88ea-adbf49219598</PadSettingChecksum>
+      <ProductGuid>09cc054c-0000-0000-0000-504944564944</ProductGuid>
+      <ProductName>Wireless Controller</ProductName>
+      <DateCreated>0001-01-01T00:00:00</DateCreated>
+      <DateUpdated>0001-01-01T00:00:00</DateUpdated>
+      <Weight>0</Weight>
+    </Summary>
+  </Items>
+</Data>

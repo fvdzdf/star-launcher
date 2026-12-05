@@ -1,0 +1,10 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+# VIctory-Performance: the layer's own requirement is already an AVX2 CPU
+# (README, "How to run it"), so the build targets that baseline instead of
+# the 2003 x86-64 one: AVX2, FMA, BMI1/2. The hot paths here are memory
+# compares, hashing and dword copies over gigabytes a second, which is
+# exactly what these get faster.
+[build]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
