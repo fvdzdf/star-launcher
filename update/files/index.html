@@ -979,4 +979,12 @@ async function pdPort(){
  }catch(e){document.getElementById('pdmsg').textContent=String(e&&e.message||e);toast(Q('Ошибка скачивания порта','Port download failed')+': '+String(e&&e.message||e),true)}
  finally{window.PDOPEN=false;ov.classList.remove('on');b.disabled=false;b.textContent='Скачать порт'}
 }
-</script></body></html>
+</script>
+<script>(function(){try{var A=document.getElementById("bgm"),L=document.getElementById("musl");if(!A)return;var sv=localStorage.getItem("bgm_vol");var v=sv!=null?Math.max(0,Math.min(100,+sv))/100:(L&&+L.value>0?+L.value/100:.6);if(!(v>0))v=.6;if(Math.abs((A.volume||0)-v)>1e-3){A.volume=v;try{localStorage.setItem("bgm_vol",String(Math.round(v*100)))}catch(e){}}if(L)L.value=Math.round(v*100);var go=function(){var p=A.play();p&&p.catch(function(){})};function resume(){if(A.paused)go()}window.addEventListener("load",function(){setTimeout(resume,1500);setTimeout(resume,4000)});document.addEventListener("pointerdown",resume,true);document.addEventListener("keydown",resume,true)}catch(e){}})()</script>
+<style>
+#bgp,#bgo{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#bgp::before{content:"";position:absolute;inset:0;background:var(--img) 50% 42%/cover}
+#bgp::after{content:"";position:absolute;inset:0;background:var(--cov) 50% 30%/cover;-webkit-mask-image:linear-gradient(72deg,#000 0%,#000 46%,transparent 68%);mask-image:linear-gradient(72deg,#000 0%,#000 46%,transparent 68%)}
+#bgo{background:radial-gradient(130% 95% at 50% 0,rgba(1,4,12,.18),rgba(1,4,12,.55) 55%),linear-gradient(180deg,rgba(1,4,12,.3),rgba(1,4,12,.6))}
+</style>
+<div id="bgp"></div><div id="bgo"></div></body></html>

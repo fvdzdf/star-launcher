@@ -76,7 +76,7 @@ const DISCORD_REDIRECT = `http://127.0.0.1:${DISCORD_PORT}/cb`;
 let win;
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 780, minWidth: 640, minHeight: 500,
+    width: 1280, height: 780, resizable: false,
     icon: path.join(__dirname, 'build', 'icon.png'), frame: false, backgroundColor: '#05060f', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' }
   });
@@ -328,7 +328,7 @@ const crypto = require('crypto'), os = require('os');
 const { exec, execFile } = require('child_process');
 const GAME_EXE = 'game_scarlett_master.exe';
 const PORTS = {
-  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
+  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', altUrl: '', fs: true, sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
   gtac: { name: 'GTAC', desc: 'Альтернативный порт', dir: 'StarPort-gtac', file: 'gtac-port.zip', url: '', sha256: '', launch: '', check: [], menu: false },
   portheon: { name: 'Portheon', desc: 'Альтернативный порт', dir: 'StarPort-portheon', file: 'portheon-port.zip', url: '', sha256: '', launch: '', check: [], menu: false }
 };
@@ -336,7 +336,8 @@ let activePort = 'victory';
 const portOf = () => PORTS[activePort] || PORTS.victory;
 const portFileOf = P => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.file);
 const psq = s => String(s).replace(/'/g, "''");
-const pSend = (msg, pct, extra) => send('port', { msg, pct, ...(extra || {}) });
+let portSinker = null;   // при тихой установке (по кнопке «Играть») ход установки пишется в экран запуска игры вместо плашки скачивания
+const pSend = (msg, pct, extra) => { send('port', { msg, pct, ...(extra || {}) }); if (portSinker && typeof msg === 'string') try { portSinker(msg + (pct != null ? ' · ' + Math.round(pct) + '%' : '')); } catch (e) {} };
 const tarBin = () => process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 const psUnzip = (zip, dst) => new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${psq(zip)}' -DestinationPath '${psq(dst)}' -Force`], { windowsHide: true }, e => e ? no(e) : ok()));
 // Быстрая распаковка встроенным tar.exe (Windows 10/11) с процентами по числу файлов; если его нет, запасной путь через PowerShell
@@ -484,7 +485,15 @@ const portInstallRun = async (d) => {
   try {
     fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
     const zip = path.join(work, P.file); let hash = '';
-    if (P.url) { pSend('Скачиваем порт ' + P.name, 0); hash = await getFile(P.url, zip, 'Скачиваем порт ' + P.name, 0, 55); }
+    if (P.url) {
+      pSend('Скачиваем порт ' + P.name, 0);
+      try { hash = await getFile(P.url, zip, 'Скачиваем порт ' + P.name, 0, 55); }
+      catch (e) {
+        if (!P.altUrl || /YOUR_LINK/i.test(P.altUrl)) throw e;   // резервного источника нет — сообщаем и ждём
+        pSend('Основной источник недоступен, качаем с резервного (Google Drive)', 0);
+        hash = await getFile(P.altUrl, zip, 'Резервный источник · Google Drive', 0, 55);   // тот же архив — та же sha256
+      }
+    }
     else {
       const src = portFileOf(P);
       if (!fs.existsSync(src)) throw new Error('нет файла порта: положите ' + P.file + ' в папку port-files или впишите url в PORTS');
@@ -520,9 +529,36 @@ const hintFor = t => /cargo|rustc|rustup|link\.exe/i.test(t) ? 'Порт не с
   : /Execution|policy|ExecutionPolicy/i.test(t) ? 'Windows блокирует запуск скриптов PowerShell. Запустите лаунчер от имени администратора или разрешите скрипты.'
   : 'Порт завершился с ошибкой. Откройте лог и пришлите его разработчику.';
 let gameWatch = null;
-function launchPort(d, mode) {
+// Окно игры на весь экран (Windows): фоновый скрипт ловит окно victory.exe и тянет его на границы основного экрана.
+const FS_POWERSHELL = `Add-Type -AssemblyName System.Windows.Forms
+$scr=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int w,int h,uint flags);' -Name U32P -Namespace StarWin
+while ($true) {
+  $procs = Get-CimInstance Win32_Process -Filter "name='victory.exe'" -ErrorAction SilentlyContinue
+  if (-not $procs) { break }
+  foreach ($p in $procs) { try { $h=(Get-Process -Id $p.ProcessId).MainWindowHandle; if ($h -and $h -ne [IntPtr]::Zero) { [StarWin.U32P]::SetWindowPos($h,[IntPtr]::Zero,0,0,$scr.Width,$scr.Height,0) } } catch {} }
+  Start-Sleep -Milliseconds 600
+}
+`;
+function startFsWatcher() {
+  try {
+    const f = path.join(app.getPath('temp'), 'star-fs-' + Date.now() + '.ps1');
+    fs.writeFileSync(f, FS_POWERSHELL);
+    const c = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', f], { windowsHide: true, stdio: 'ignore' });
+    c.on('exit', () => { try { fs.rmSync(f, { force: true }); } catch (e) {} });
+  } catch (e) {}
+}
+async function launchPort(d, mode) {
   if (gameCheck(d)) return { ok: false, msg: gameCheck(d) };
-  const P = portOf(), pd = portDirOf(d); if (!P.launch || !fs.existsSync(path.join(pd, P.launch))) return { ok: false, msg: 'Порт не установлен' };
+  const P = portOf(), pd = portDirOf(d);
+  if (!P.launch || !fs.existsSync(path.join(pd, P.launch))) {
+    gsend({ phase: 'start' });   // порт не установлен: ставим тихонько в фоне — без плашки скачивания
+    portSinker = m => { try { gsend({ line: '⟳ ' + m }); } catch (e) {} };
+    let r;
+    try { r = await portInstallRun(d); } finally { portSinker = null; }
+    if (!r || !r.ok) { gsend({ phase: 'exit', error: true, hint: (r && r.msg ? String(r.msg).slice(0, 220) : 'Не удалось установить порт') + '. Проверьте интернет и попробуйте ещё раз.' }); return { ok: false, msg: (r && r.msg) || 'Порт не установлен' }; }
+    if (!fs.existsSync(path.join(pd, P.launch))) { gsend({ phase: 'exit', error: true, hint: 'В архиве порта нет файла запуска ' + P.launch }); return { ok: false, msg: 'Порт не установлен' }; }
+  }
   if (P.menu && !fs.existsSync(path.join(pd, 'target', 'release', 'victory.exe'))) {
     let cargo = true; try { require('child_process').execFileSync(process.platform === 'win32' ? 'where' : 'which', ['cargo'], { stdio: 'ignore' }); } catch (e) { cargo = false; }
     if (!cargo) return { ok: false, msg: hintFor('cargo') };
@@ -548,6 +584,7 @@ function launchPort(d, mode) {
         if (title && title !== 'N/A') { seen = true; gsend({ phase: 'window' }); }
       });
     }, 900);
+    if (P.fs && process.platform === 'win32') startFsWatcher();   // окно игры → на весь экран
     c.on('error', e => { clearInterval(gameWatch); gsend({ phase: 'exit', error: true, hint: 'Не удалось запустить файл порта: ' + e.message, tail: tail.slice(-12) }); });
     c.on('close', code => {
       clearInterval(gameWatch); lg.end();
