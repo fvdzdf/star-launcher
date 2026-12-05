@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Star RP Setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#eaf3ff;--mut:#8fb3dc;--ln:rgba(150,200,255,.2);--o1:#ee7a2a;--o2:#f5c542;--red:#d62f1f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:transparent;overflow:hidden;font:500 14px "Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+.win{position:absolute;inset:8px;border-radius:26px;overflow:hidden;background:#020a1c;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px var(--ln)}
+#sea{position:absolute;inset:0;width:100%;height:100%}
+.grain{position:absolute;inset:0;opacity:.14;mix-blend-mode:overlay;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:gr .9s steps(3) infinite}
+@keyframes gr{0%{background-position:0 0}33%{background-position:-40px 25px}66%{background-position:30px -35px}100%{background-position:0 0}}
+#stars{position:absolute;inset:0;pointer-events:none}
+#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#cfe6ff;opacity:.2;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.95;transform:scale(1.8)}}
+.bar{position:absolute;top:0;left:0;right:0;height:50px;-webkit-app-region:drag;z-index:5}
+.ctl{position:absolute;top:12px;right:16px;display:flex;gap:8px;z-index:6;-webkit-app-region:no-drag}
+.ctl button{height:28px;min-width:28px;padding:0 10px;border-radius:14px;border:1px solid var(--ln);background:rgba(4,16,40,.5);color:var(--mut);font:inherit;font-size:12px;cursor:pointer;backdrop-filter:blur(8px);transition:.2s}
+.ctl button:hover{color:#fff;border-color:rgba(190,225,255,.5)}
+.ctl .x:hover{background:#c42b1c;border-color:#c42b1c}
+.rail{position:absolute;left:0;top:0;bottom:0;width:236px;padding:30px 26px;background:linear-gradient(180deg,rgba(3,12,34,.62),rgba(3,12,34,.35));border-right:1px solid var(--ln);backdrop-filter:blur(14px);z-index:2}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:58px;height:48px;flex:none;filter:drop-shadow(0 4px 14px rgba(238,122,42,.45))}
+.brand b{display:block;font-size:20px;font-weight:900;letter-spacing:.14em}
+.brand em{font-style:normal;background:linear-gradient(90deg,var(--o1),var(--o2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{display:block;font-size:10.5px;letter-spacing:.32em;color:var(--o2);margin-top:3px;font-weight:800}
+.steps{list-style:none;position:relative;margin-top:44px}
+.steps::before{content:"";position:absolute;left:8px;top:10px;bottom:30px;width:2px;background:linear-gradient(180deg,rgba(150,200,255,.3),rgba(150,200,255,.08));border-radius:2px}
+.steps li{position:relative;display:flex;align-items:center;gap:16px;height:62px;color:var(--mut);font-weight:700;transition:.4s}
+.steps li small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.16em;opacity:.7;margin-bottom:2px}
+.dot{position:relative;z-index:1;width:18px;height:18px;flex:none;border-radius:50%;background:#06183c;border:2px solid rgba(150,200,255,.4);display:grid;place-items:center;transition:.4s}
+.dot::after{content:"";width:6px;height:6px;border-radius:50%;background:transparent;transition:.4s}
+.steps li.on{color:#fff}
+.steps li.on .dot{border-color:var(--o2);box-shadow:0 0 0 5px rgba(245,197,66,.14),0 0 22px rgba(245,197,66,.65)}
+.steps li.on .dot::after{background:var(--o2);animation:pl 1.4s ease-in-out infinite}
+@keyframes pl{50%{transform:scale(1.7);opacity:.6}}
+.steps li.done{color:#cfe3ff}
+.steps li.done .dot{background:linear-gradient(135deg,var(--o2),var(--o1));border-color:transparent}
+.steps li.done .dot::after{content:"";width:5px;height:9px;border:solid #3a1400;border-width:0 2px 2px 0;background:none;border-radius:0;transform:rotate(45deg) translate(-1px,-1px)}
+.ver{position:absolute;left:26px;bottom:22px;font-size:11px;color:var(--mut);opacity:.7;letter-spacing:.08em}
+.main{position:absolute;left:236px;right:0;top:0;bottom:0;padding:58px 46px 34px;z-index:1}
+.pg{display:none;height:100%;flex-direction:column}
+.pg.on{display:flex;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+h1{font-size:30px;font-weight:900;letter-spacing:-.01em;line-height:1.15}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--o1),var(--o2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:8px 0 22px;line-height:1.55;max-width:470px}
+.chk{list-style:none;display:flex;flex-direction:column;gap:10px}
+.chk li{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:rgba(5,22,58,.45);border:1px solid var(--ln);backdrop-filter:blur(10px);opacity:0;transform:translateX(18px);transition:.5s cubic-bezier(.2,.8,.2,1)}
+.chk li.show{opacity:1;transform:none}
+.chk li .ok{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(80,220,140,.16);border:1px solid rgba(80,220,140,.6);color:#6ff0a8;font-size:13px;font-weight:900}
+.chk li.bad .ok{background:rgba(255,90,70,.16);border-color:rgba(255,110,90,.7);color:#ff8a78}
+.chk li span{flex:1}.chk li b{color:var(--o2);font-weight:700}
+.sp{flex:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;background:rgba(5,22,58,.45);border:1px solid var(--ln);backdrop-filter:blur(10px);margin-bottom:10px}
+.row small{display:block;color:var(--mut);margin-top:3px;font-size:12px;font-weight:500;max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{font-weight:700}
+.badge{display:inline-block;margin-bottom:12px;padding:6px 14px;border-radius:30px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.45);color:var(--o2);font-size:12px;font-weight:700}
+.tg{width:46px;height:26px;border-radius:26px;background:rgba(150,200,255,.15);border:1px solid var(--ln);position:relative;cursor:pointer;flex:none;transition:.3s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfe3ff;transition:.3s}
+.tg.on{background:linear-gradient(90deg,var(--red),var(--o1));border-color:transparent}
+.tg.on::after{left:23px;background:#fff}
+.btns{display:flex;gap:12px;justify-content:flex-end;align-items:center}
+.btn{height:46px;padding:0 30px;border-radius:15px;border:0;font:inherit;font-weight:800;font-size:14.5px;letter-spacing:.04em;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--red),var(--o1));box-shadow:0 10px 28px rgba(214,47,31,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:.25s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(238,122,42,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.g{background:rgba(5,22,58,.5);border:1px solid var(--ln);box-shadow:none;color:var(--ink);font-weight:700}
+.btn.g:hover{border-color:rgba(190,225,255,.5)}
+.btn.s{height:36px;padding:0 18px;font-size:13px;border-radius:12px}
+/* полёт кометы */
+.fly{position:relative;flex:1;margin:0 -10px}
+#arc{width:100%;height:100%}
+.pc{position:absolute;left:4px;bottom:4px;line-height:1}
+.pc b{font-size:78px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(180deg,#fff,#a9cdfb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pc i{font-style:normal;font-size:26px;font-weight:800;color:var(--o2);margin-left:4px}
+.ph{height:24px;font-weight:800;letter-spacing:.2em;font-size:12px;text-transform:uppercase;color:var(--o2);margin-bottom:6px}
+.err{display:none;padding:14px 16px;border-radius:16px;background:rgba(255,90,70,.12);border:1px solid rgba(255,110,90,.5);color:#ffb3a8;line-height:1.5;margin-bottom:14px}
+.big{display:grid;place-items:center;height:150px;margin:0 0 6px;position:relative}
+.big svg{width:190px;height:158px;filter:drop-shadow(0 10px 36px rgba(238,122,42,.7));animation:fl 3.4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-8px) rotate(-2deg)}}
+.sp2{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--o2);box-shadow:0 0 12px var(--o2);opacity:0;animation:sp 2.4s ease-out infinite}
+@keyframes sp{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.2)}}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 170 140">
+  <defs>
+    <linearGradient id="tail1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e03a22"/><stop offset=".55" stop-color="#ef5f26"/><stop offset="1" stop-color="#f7952f"/>
+    </linearGradient>
+    <linearGradient id="tail2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe46b"/><stop offset=".6" stop-color="#f8bf33"/><stop offset="1" stop-color="#f08f1f"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#f08424"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="38" cy="36" r="34" fill="url(#glow)"/>
+  <path d="M44 56 C82 34 138 46 152 106 C134 80 104 66 76 68 C62 69 50 66 44 56 Z" fill="url(#tail1)"/>
+  <path d="M52 56 C84 42 126 50 142 88" fill="none" stroke="#ffb06a" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M58 62 C84 58 108 62 126 78" fill="none" stroke="#b92a18" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M30 80 C62 80 98 94 116 126 C92 108 60 98 34 94 Z" fill="url(#tail2)"/>
+  <path d="M38 85 C66 86 94 97 110 118" fill="none" stroke="#fff3b0" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>
+  <g transform="rotate(-14 38 36)" stroke-linejoin="round">
+    <polygon points="38,8 45.6,25.4 64.6,27.2 50.2,39.7 54.5,58.3 38,48.6 21.5,58.3 25.8,39.7 11.4,27.2 30.4,25.4" fill="url(#star)"/>
+    <polygon points="38,36 38,8 45.6,25.4" fill="#ffd95a"/>
+    <polygon points="38,36 45.6,25.4 64.6,27.2" fill="#f9a93a"/>
+    <polygon points="38,36 64.6,27.2 50.2,39.7" fill="#ffc447"/>
+    <polygon points="38,36 50.2,39.7 54.5,58.3" fill="#f58f2b"/>
+    <polygon points="38,36 54.5,58.3 38,48.6" fill="#ffbb3d"/>
+    <polygon points="38,36 38,48.6 21.5,58.3" fill="#f58f2b"/>
+    <polygon points="38,36 21.5,58.3 25.8,39.7" fill="#ffc447"/>
+    <polygon points="38,36 25.8,39.7 11.4,27.2" fill="#f9a93a"/>
+    <polygon points="38,36 11.4,27.2 30.4,25.4" fill="#ffd95a"/>
+    <polygon points="38,36 30.4,25.4 38,8" fill="#ffe27a"/>
+    <polygon points="38,8 45.6,25.4 64.6,27.2 50.2,39.7 54.5,58.3 38,48.6 21.5,58.3 25.8,39.7 11.4,27.2 30.4,25.4" fill="none" stroke="#d3301b" stroke-width="3.2"/>
+  </g>
+  <ellipse cx="32" cy="22" rx="4.5" ry="2" fill="#fff" fill-opacity=".55" transform="rotate(-40 32 22)"/>
+  <g fill="#ffd34d"><circle cx="96" cy="26" r="1.6"/><circle cx="120" cy="38" r="1.1"/><circle cx="150" cy="60" r="1.4"/><circle cx="78" cy="112" r="1.2"/></g>
+  <path d="M104 14 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#ffe27a"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4M2MzMjZlZi1iOTg3LTQyMDYtYTVhMC1mZTQ1YjE0NzQ2MjIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHqopphVdZZC8SMuNT52QLgAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNDlmMmIxYy0wZjQwLTQxZTAtOGJlMy04YWU3NTA3OTdhOTFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNohqktOZ15tkNpzExIgLDTWAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggjkczgDDWrfTTQHqrDOq0MwVYH2mvY99j+hQxPWhP2OOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKL+OcjNkuUx60Ug6pS8ztEAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOzrXcxgrdLAuKZfkXvNgbYGsOCoM7cJTB7rafWS+LVvZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQuQZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjgzYzMyNmVmLWI5ODctNDIwNi1hNWEwLWZlNDViMTQ3NDYyMi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjRhNjhmNmM5LTQ4MDQtNDU3NS05YTMxLWY1MTEyY2NiYWU5N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCORzOAMNat9NNAeqsM6rQzBVgfaa9j32P6FDE9aE/Y46JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggTq5m2+z8c713U/wfjXxV2TSJ8yJNDp5t2OvgRQg/eNuiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggkvJExKEigELoU/LAVnLH/cRq82wn/3ngIpz8WSI9sPF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIX5GkEK8Ne2wFjW/LKfhC9RWUOToKuTnLXAJdNr2UW32D+jQQcYcsEryrM7N629wGdGWsCCfbVTHqTCvDBsnJ8=</c2pa:manifest></metadata></symbol></svg>
+<div class="win">
+  <canvas id="sea"></canvas><div class="grain"></div><div id="stars"></div>
+  <div class="bar"></div>
+  <div class="ctl"><button id="lang">EN</button><button id="min">&#8211;</button><button class="x" id="cls">&#10005;</button></div>
+
+  <aside class="rail">
+    <div class="brand"><svg><use href="#logo"/></svg><div><b>STAR <em>RP</em></b><span data-i="sub"></span></div></div>
+    <ol class="steps">
+      <li data-s="1"><i class="dot"></i><div><small>01</small><span data-i="st1"></span></div></li>
+      <li data-s="2"><i class="dot"></i><div><small>02</small><span data-i="st2"></span></div></li>
+      <li data-s="3"><i class="dot"></i><div><small>03</small><span data-i="st3"></span></div></li>
+      <li data-s="4"><i class="dot"></i><div><small>04</small><span data-i="st4"></span></div></li>
+    </ol>
+    <div class="ver">LAUNCH SEQUENCE · v1.0</div>
+  </aside>
+
+  <main class="main">
+    <section class="pg on" id="p1">
+      <h1 data-i="t1"></h1><p class="sub" data-i="s1"></p>
+      <ul class="chk" id="chk"></ul>
+      <div class="sp"></div>
+      <div class="btns"><button class="btn" id="n1" disabled data-i="next"></button></div>
+    </section>
+
+    <section class="pg" id="p2">
+      <h1 data-i="t2"></h1><p class="sub" data-i="s2"></p>
+      <div><span class="badge" id="old" style="display:none" data-i="upd"></span></div>
+      <div class="row"><div><b data-i="folder"></b><small id="dir"></small></div><button class="btn g s" id="pick" data-i="browse"></button></div>
+      <div class="row"><div><b data-i="free"></b></div><b id="freev" style="color:var(--o2)"></b></div>
+      <div class="row"><b data-i="desk"></b><div class="tg on" id="tgd"></div></div>
+      <div class="row"><b data-i="menu"></b><div class="tg on" id="tgm"></div></div>
+      <div class="sp"></div>
+      <div class="btns"><button class="btn g" id="b2" data-i="back"></button><button class="btn" id="go" data-i="go"></button></div>
+    </section>
+
+    <section class="pg" id="p3">
+      <div class="ph" id="phase"></div>
+      <div class="err" id="err"></div>
+      <div class="fly">
+        <svg id="arc" viewBox="0 0 580 300" preserveAspectRatio="xMidYMid meet">
+          <defs><linearGradient id="tr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d62f1f" stop-opacity="0"/><stop offset=".6" stop-color="#ee7a2a"/><stop offset="1" stop-color="#ffe27a"/></linearGradient></defs>
+          <path id="rail" d="M22 268 C150 280 200 86 318 112 S492 214 552 44" fill="none" stroke="rgba(150,200,255,.2)" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>
+          <path id="trail" d="M22 268 C150 280 200 86 318 112 S492 214 552 44" fill="none" stroke="url(#tr)" stroke-width="6" stroke-linecap="round"/>
+          <g id="comet"><g transform="scale(-1,1)"><use href="#logo" x="-34" y="-30" width="68" height="56"/></g></g>
+        </svg>
+        <div class="pc"><b id="pct">0</b><i>%</i></div>
+      </div>
+      <div class="btns" id="eb" style="display:none"><button class="btn g" id="b3" data-i="back"></button><button class="btn" id="retry" data-i="retry"></button></div>
+    </section>
+
+    <section class="pg center" id="p4">
+      <div class="big"><svg><use href="#logo"/></svg></div>
+      <h1><span data-i="t4a"></span> <em data-i="t4b"></em></h1><p class="sub" data-i="s4"></p>
+      <div class="sp"></div>
+      <div class="btns" style="justify-content:center"><button class="btn g" id="open" data-i="open"></button><button class="btn" id="run" data-i="run"></button><button class="btn g" id="end" data-i="close"></button></div>
+    </section>
+  </main>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const I={ru:{sub:'ЗАПУСК МИССИИ',st1:'Проверка систем',st2:'Выбор орбиты',st3:'Запуск',st4:'Орбита достигнута',
+ t1:'Готовы к запуску?',s1:'Перед стартом проверим, что на борту всё в порядке.',c1:'Windows 10/11, 64 бит',c2:'Свободное место на диске',c3:'Установка без прав администратора',c4:'Файлы лаунчера',cx:'Внутри установщика нет файлов лаунчера. Соберите его через build-all.bat',
+ next:'Далее',back:'Назад',t2:'Выберите орбиту',s2:'Выберите, куда установить лаунчер, и какие ярлыки создать.',upd:'Найдена прежняя версия: она будет обновлена',folder:'Папка установки',browse:'Обзор',free:'Свободно на диске',desk:'Ярлык на рабочем столе',menu:'Ярлык в меню «Пуск»',go:'Запустить установку',
+ ph0:'Прогрев двигателей',ph1:'Разгон',ph2:'Выход из атмосферы',ph3:'Стабилизация орбиты',ph4:'Стыковка: ярлыки и реестр',
+ t4a:'Star RP',t4b:'на орбите',s4:'Лаунчер установлен. Можно лететь.',run:'Запустить Star RP',open:'Открыть папку',close:'Закрыть',retry:'Повторить',
+ e_space:'Недостаточно места на диске. Освободите место или выберите другую папку.',e_busy:'Файлы заняты. Закройте Star Launcher и повторите.',e_path:'Выберите папку установки (не корень диска).',e_nopayload:'Внутри установщика нет файлов лаунчера.',e_fail:'Не удалось установить'},
+ en:{sub:'LAUNCH SEQUENCE',st1:'Systems check',st2:'Pick your orbit',st3:'Liftoff',st4:'Orbit reached',
+ t1:'Ready for launch?',s1:'Before liftoff we will check that everything is fine on board.',c1:'Windows 10/11, 64-bit',c2:'Free disk space',c3:'No administrator rights needed',c4:'Launcher files',cx:'The installer has no launcher files inside. Build it with build-all.bat',
+ next:'Next',back:'Back',t2:'Pick your orbit',s2:'Choose where to install the launcher and which shortcuts to create.',upd:'A previous version was found: it will be updated',folder:'Install folder',browse:'Browse',free:'Free disk space',desk:'Desktop shortcut',menu:'Start menu shortcut',go:'Start installation',
+ ph0:'Warming up engines',ph1:'Accelerating',ph2:'Leaving the atmosphere',ph3:'Stabilizing orbit',ph4:'Docking: shortcuts and registry',
+ t4a:'Star RP',t4b:'is in orbit',s4:'The launcher is installed. Time to fly.',run:'Launch Star RP',open:'Open folder',close:'Close',retry:'Retry',
+ e_space:'Not enough disk space. Free some space or pick another folder.',e_busy:'Files are in use. Close Star Launcher and retry.',e_path:'Pick an install folder (not a drive root).',e_nopayload:'The installer has no launcher files inside.',e_fail:'Installation failed'}};
+let L=(navigator.language||'ru').toLowerCase().startsWith('en')?'en':'ru';
+const t=k=>I[L][k]||k;
+function apply(){document.documentElement.lang=L;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#lang').textContent=L==='ru'?'EN':'RU';if(S.info)fillChecks(true)}
+// ----- демо без Electron (чтобы можно было открыть index.html в браузере) -----
+const A=window.api||{win(){},info:async()=>({platform:'win32',defDir:'C:\\Users\\You\\AppData\\Local\\Programs\\Star RP Launcher',hasOld:false,free:42e9,payload:{files:1200,bytes:280e6}}),free:async()=>42e9,pick:async()=>'D:\\Games',
+ install:async()=>{for(let i=1;i<=100;i+=2){demoProg&&demoProg({pct:i});await new Promise(r=>setTimeout(r,90))}return{ok:true,exe:'x',dir:'x'}},launch(){},openDir(){},onProg(cb){demoProg=cb}};
+let demoProg=null;
+const S={step:1,info:null,dir:'',desk:true,menu:true,exe:'',dirOut:''};
+const gb=b=>(b/1073741824).toFixed(1)+' GB';
+// ----- море и звёзды -----
+(function(){const cv=$('#sea'),ctx=cv.getContext('2d');cv.width=170;cv.height=110;let last=0;
+ const C=['12,54,112','6,30,72','1,6,20','12,54,112','1,6,20','6,30,72','12,54,112','1,6,20','6,30,72'];
+ const P=C.map((c,i)=>({c,x:(i*.37+.1)%1,y:(i*.61+.15)%1,ax:.18+.05*(i%3),ay:.16+.05*(i%2),r:.3+.06*(i%4),fx:.16+.02*i,fy:.14+.025*((i*5)%7),px:i*1.7,py:i*2.3}));
+ function draw(ms){requestAnimationFrame(draw);if(document.hidden||ms-last<33)return;last=ms;const t=ms/1000,W=170,H=110;ctx.fillStyle='rgb(3,15,38)';ctx.fillRect(0,0,W,H);
+  for(const p of P){const x=(p.x+p.ax*Math.sin(t*p.fx+p.px))*W,y=(p.y+p.ay*Math.sin(t*p.fy+p.py))*H,r=p.r*W,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${p.c},.95)`);g.addColorStop(1,`rgba(${p.c},0)`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
+ requestAnimationFrame(draw);
+ const st=$('#stars');for(let i=0;i<70;i++){const d=document.createElement('i');d.style.left=Math.random()*100+'%';d.style.top=Math.random()*100+'%';d.style.animationDelay=(Math.random()*3)+'s';d.style.animationDuration=(2+Math.random()*3)+'s';st.appendChild(d)}})();
+// ----- шаги -----
+function go(n){S.step=n;$$('.pg').forEach(p=>p.classList.toggle('on',p.id==='p'+n));$$('.steps li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('done',k<n);li.classList.toggle('on',k===n)})}
+function fillChecks(instant){const ok=S.info&&S.info.platform==='win32',pl=S.info&&S.info.payload,ul=$('#chk');
+ const rows=[[ok,t('c1'),''],[S.info.free>0,t('c2'),gb(S.info.free)],[true,t('c3'),''],[!!pl,pl?t('c4'):t('cx'),pl?pl.files+' · '+Math.round(pl.bytes/1048576)+' MB':'']];
+ ul.innerHTML=rows.map((r,i)=>`<li class="${r[0]?'':'bad'}${instant?' show':''}"><i class="ok">${r[0]?'&#10003;':'!'}</i><span>${r[1]}</span><b>${r[2]}</b></li>`).join('');
+ if(!instant)$$('#chk li').forEach((li,i)=>setTimeout(()=>li.classList.add('show'),350+i*380));
+ setTimeout(()=>{$('#n1').disabled=!(pl)},instant?0:350+rows.length*380)}
+async function init(){S.info=await A.info();S.dir=S.info.defDir;$('#old').style.display=S.info.hasOld?'inline-block':'none';apply();fillChecks(false);go(1);upd()}
+async function upd(){$('#dir').textContent=S.dir;$('#dir').title=S.dir;$('#freev').textContent=gb(await A.free(S.dir))}
+$('#n1').onclick=()=>{go(2);upd()};
+$('#b2').onclick=()=>go(1);
+$('#pick').onclick=async()=>{const d=await A.pick(S.dir);if(d){S.dir=d;upd()}};
+$('#tgd').onclick=e=>{S.desk=!S.desk;e.target.classList.toggle('on',S.desk)};
+$('#tgm').onclick=e=>{S.menu=!S.menu;e.target.classList.toggle('on',S.menu)};
+$('#lang').onclick=()=>{L=L==='ru'?'en':'ru';apply();phaseText(shown)};
+$('#min').onclick=()=>A.win('min');$('#cls').onclick=()=>A.win('close');
+// ----- полёт кометы: ползунок плавно догоняет реальный прогресс -----
+const trail=$('#trail'),comet=$('#comet'),len=trail.getTotalLength();trail.style.strokeDasharray=len;trail.style.strokeDashoffset=len;
+let target=0,shown=0,flying=false,doneCb=null;
+const PH=[[0,'ph0'],[15,'ph1'],[40,'ph2'],[70,'ph3'],[92,'ph4']];
+function phaseText(p){let k='ph0';for(const [a,n] of PH)if(p>=a)k=n;$('#phase').textContent=t(k)}
+function frame(){if(!flying)return;shown+=(target-shown)*.07+(target>shown?.02:0);if(shown>target)shown=target;
+ const p=shown/100,l=len*Math.max(0,Math.min(1,p)),pt=trail.getPointAtLength(l),pt2=trail.getPointAtLength(Math.min(len,l+2)),ang=Math.atan2(pt2.y-pt.y,pt2.x-pt.x)*180/Math.PI;
+ trail.style.strokeDashoffset=len-l;comet.setAttribute('transform',`translate(${pt.x} ${pt.y}) rotate(${ang*.6})`);$('#pct').textContent=Math.floor(shown);phaseText(shown);
+ if(target>=100&&shown>=99.4){flying=false;$('#pct').textContent='100';comet.setAttribute('transform',`translate(552 44)`);if(doneCb)setTimeout(doneCb,650);return}
+ requestAnimationFrame(frame)}
+if(A.onProg)A.onProg(m=>{if(m&&typeof m.pct==='number')target=Math.max(target,m.pct)});
+async function start(){go(3);$('#err').style.display='none';$('#eb').style.display='none';target=0;shown=0;flying=true;requestAnimationFrame(frame);
+ const r=await A.install({dir:S.dir,desk:S.desk,menu:S.menu});
+ if(!r.ok){flying=false;$('#err').textContent=I[L]['e_'+r.code]||(t('e_fail')+(r.msg?': '+r.msg:''));$('#err').style.display='block';$('#eb').style.display='flex';return}
+ S.exe=r.exe;S.dirOut=r.dir;target=100;doneCb=()=>{go(4);spark()}}
+$('#go').onclick=start;$('#retry').onclick=start;$('#b3').onclick=()=>go(2);
+function spark(){const b=$('.big');for(let i=0;i<14;i++){const s=document.createElement('i');s.className='sp2';const a=Math.random()*6.28,d=70+Math.random()*60;s.style.cssText=`left:50%;top:50%;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;animation-delay:${Math.random()*1.6}s`;b.appendChild(s)}}
+$('#run').onclick=()=>A.launch(S.exe);$('#open').onclick=()=>A.openDir(S.dirOut);$('#end').onclick=()=>A.win('close');
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=S.step===1?$('#n1'):S.step===2?$('#go'):S.step===4?$('#run'):null;if(b&&!b.disabled)b.click()}});
+init();
+</script></body></html>

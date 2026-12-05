@@ -1,0 +1,613 @@
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const path = require('path');
+const { spawn } = require('child_process');
+const UNINSTALL = process.argv.includes('--uninstall');   // запуск из «Приложений и возможностей»
+// ====== САМООБНОВЛЕНИЕ: проверка при запуске, скачиваются только изменённые файлы, потом перезапуск ======
+// Как выпустить обновление: node tools/make-update.js 1.0.3 "что нового", затем выложить папку update-out на хостинг по адресу UPDATE_URL.
+// Игрок при запуске видит окно «Лаунчер обновляется» с процентами, скоростью и временем. Менять exe и ставить Setup заново не нужно.
+const UPDATE_URL = 'https://raw.githubusercontent.com/fvdzdf/star-launcher/main/update/';   // папка update в репозитории GitHub
+const UPDATE_PUBKEY = '';   // публичный ключ из `node tools/make-update.js --genkey` (без него проверяются только суммы файлов, это менее безопасно)
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const curVer = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'version.json'), 'utf8')).version || '0.0.0'; } catch (e) { return '0.0.0'; } };
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+const goodPath = p => typeof p === 'string' && p && !/^([\\/]|[a-zA-Z]:)/.test(p) && !p.split(/[\\/]/).includes('..');
+function verifyManifest(m) {
+  if (!UPDATE_PUBKEY) return true;
+  try { return require('crypto').verify(null, Buffer.from(JSON.stringify({ version: m.version, files: m.files })), UPDATE_PUBKEY, Buffer.from(m.sig || '', 'base64')); } catch (e) { return false; }
+}
+async function checkUpdate() {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch(UPDATE_URL + 'manifest.json?t=' + Date.now(), { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) return null;
+    const m = await r.json();
+    if (!m || !m.version || !Array.isArray(m.files) || !m.files.every(f => goodPath(f.p) && /^[0-9a-f]{64}$/.test(f.sha) && f.size >= 0) || !verifyManifest(m)) return null;
+    return cmpVer(m.version, curVer()) > 0 ? m : null;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+async function applyUpdate(m, report) {
+  const fs = require('fs'), crypto = require('crypto');
+  const base = path.join(app.getPath('userData'), 'updates'), name = 'v' + m.version, target = path.join(base, name), tmp = target + '.part';
+  fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(target, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+  const sha = f => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch (e) { return ''; } };
+  const need = m.files.filter(f => sha(path.join(__dirname, f.p)) !== f.sha);   // качаем только то, что изменилось
+  const total = need.reduce((a, f) => a + f.size, 0), t0 = Date.now(); let got = 0, i = 0;
+  for (const f of m.files) if (!need.includes(f)) { const d = path.join(tmp, f.p); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(__dirname, f.p), d); }   // остальное берём из текущей версии
+  for (const f of need) {
+    i++; const d = path.join(tmp, f.p); fs.mkdirSync(path.dirname(d), { recursive: true });
+    const r = await fetch(UPDATE_URL + 'files/' + f.p, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + f.p);
+    const h = crypto.createHash('sha256'), out = fs.createWriteStream(d), rd = r.body.getReader();
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break; out.write(value); h.update(value); got += value.length;
+      const sp = got / Math.max((Date.now() - t0) / 1000, 0.2);
+      report({ pct: total ? got / total * 100 : 100, got, total, speed: sp, eta: sp ? (total - got) / sp : 0, file: f.p, i, n: need.length, version: m.version });
+    }
+    await new Promise(res => out.end(res));
+    if (h.digest('hex') !== f.sha) throw new Error('контрольная сумма не совпала: ' + f.p);
+  }
+  fs.renameSync(tmp, target);
+  fs.writeFileSync(path.join(base, 'current.json'), JSON.stringify({ version: m.version, dir: name }));
+}
+function cleanOldUpdates() {   // при следующем запуске удаляем устаревшие папки обновлений
+  try {
+    const fs = require('fs'), base = path.join(app.getPath('userData'), 'updates'); let cur = ''; try { cur = JSON.parse(fs.readFileSync(path.join(base, 'current.json'), 'utf8')).dir; } catch (e) {}
+    for (const e of fs.readdirSync(base)) if (/^v\d/.test(e) && e !== cur) fs.rmSync(path.join(base, e), { recursive: true, force: true });
+  } catch (e) {}
+}
+async function runUpdate() {
+  if (!UPDATE_URL || (!app.isPackaged && !process.env.STAR_UPDATE_TEST)) return false;
+  cleanOldUpdates();
+  const m = await checkUpdate(); if (!m) return false;
+  const w = new BrowserWindow({ width: 560, height: 360, frame: false, transparent: true, resizable: false, show: false, backgroundColor: '#00000000',
+    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  await new Promise(r => { w.webContents.once('did-finish-load', r); w.loadFile('update.html'); }); w.show();
+  const send = d => { try { w.webContents.send('upd', d); } catch (e) {} };
+  send({ pct: 0, version: m.version, from: curVer(), notes: m.notes || '' });
+  try { await applyUpdate(m, send); send({ pct: 100, done: true }); await nap(900); w.destroy(); app.relaunch(); app.exit(0); return true; }
+  catch (e) { send({ error: String(e.message || e).slice(0, 200) }); await nap(2800); w.destroy(); return false; }
+}
+
+
+// ====== НАСТРОЙКИ ПРОЕКТА ======
+const DISCORD_CLIENT_ID = '1561337480328904829';           // discord.com/developers/applications
+const DISCORD_PORT = 53682; // порт для возврата из браузера (адрес ниже нужно добавить в Redirects приложения Discord)
+const DISCORD_REDIRECT = `http://127.0.0.1:${DISCORD_PORT}/cb`;
+// ================================
+
+let win;
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280, height: 780, minWidth: 640, minHeight: 500,
+    icon: path.join(__dirname, 'build', 'icon.png'), frame: false, backgroundColor: '#05060f', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js') }
+  });
+  win.loadFile('index.html');
+  win.once('ready-to-show', () => win.show());
+}
+app.whenReady().then(async () => { if (UNINSTALL) return createUninstall(); if (await runUpdate()) return; if (await selfInstall()) return app.quit(); createWindow(); ensureRuntimes(); });
+app.on('window-all-closed', () => app.quit());
+
+ipcMain.on('win', (_, a) => { if (!win) return; if (a === 'min') win.minimize(); if (a === 'restore') { win.restore(); win.show(); } if (a === 'close') win.close(); });
+ipcMain.on('open', (_, url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); });
+let dcCancel = null;
+ipcMain.handle('discord', () => new Promise((resolve, reject) => {
+  // Настоящий вход через Discord без своего сервера и домена:
+  // лаунчер на секунду поднимает локальный адрес, Discord возвращает туда игрока после подтверждения.
+  const state = require('crypto').randomBytes(16).toString('hex');
+  let srv, timer;
+  const done = (err, val) => { clearTimeout(timer); try { srv.close(); } catch (e) {} if (dcCancel === cancel) dcCancel = null; err ? reject(err) : resolve(val); };
+  const cancel = () => done(new Error('cancelled'));
+  if (dcCancel) dcCancel();   // предыдущая попытка входа ещё держит порт: закрываем её
+  dcCancel = cancel;
+  srv = require('http').createServer(async (req, res) => {
+    const u = new URL(req.url, DISCORD_REDIRECT);
+    if (u.pathname === '/cb') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.end(`<body style="background:#000;color:#fff;font-family:sans-serif;text-align:center;padding-top:20vh"><h2>Star</h2><p id="m">...</p><script>
+        const p=new URLSearchParams(location.hash.slice(1));
+        fetch('/token?t='+encodeURIComponent(p.get('access_token')||'')+'&s='+encodeURIComponent(p.get('state')||''))
+          .then(()=>document.getElementById('m').textContent='Готово! Можно закрыть это окно и вернуться в лаунчер');
+      </script></body>`);
+    } else if (u.pathname === '/token') {
+      res.end('ok');
+      const t = u.searchParams.get('t');
+      if (u.searchParams.get('s') !== state || !t) return done(new Error('discord-auth'));
+      try {
+        // oauth2/@me: заодно проверяем, что токен выдан именно нашему приложению, а не чужому
+        const r = await fetch('https://discord.com/api/oauth2/@me', { headers: { Authorization: 'Bearer ' + t } });
+        if (!r.ok) throw new Error('discord-api ' + r.status);
+        const j = await r.json();
+        if (!j.application || j.application.id !== DISCORD_CLIENT_ID || !j.user) throw new Error('discord-app');
+        const d = j.user;
+        done(null, { id: d.id, username: d.global_name || d.username, avatar: d.avatar });
+      } catch (e) { done(e); }
+    } else res.end();
+  });
+  srv.on('error', done);
+  srv.listen(DISCORD_PORT, '127.0.0.1', () => {
+    timer = setTimeout(() => done(new Error('timeout')), 180000);
+    openInBrowser('https://discord.com/oauth2/authorize?client_id=' + DISCORD_CLIENT_ID +
+      '&response_type=token&scope=identify&state=' + state + '&redirect_uri=' + encodeURIComponent(DISCORD_REDIRECT));
+  });
+}));
+ipcMain.handle('play', (_, exePath, args) => {
+  // exePath — путь до игры; args: --user, --party, --members (группа, с которой игрок появится на карте)
+  try { spawn(exePath, args || [], { detached: true, stdio: 'ignore' }).unref(); return true; }
+  catch (e) { return false; }
+});
+
+// ====== СКАЧИВАНИЕ ИГРЫ ======
+// Файл игры кладётся в папку game-files (имя ниже). Для раздачи игрокам выложите его на хостинг
+// и укажите ссылку в DOWNLOAD_URL — тогда лаунчер будет скачивать по сети.
+const fs = require('fs'), https = require('https'), http = require('http');
+const GAME_FILE = 'gta6-client.zip';
+const DOWNLOAD_URL = '';
+let dl = null;
+const send = (c, d) => win && win.webContents.send(c, d);
+ipcMain.handle('dl:start', () => {
+  if (dl) return;
+  const base = app.isPackaged ? process.resourcesPath : __dirname;
+  const dir = path.join(app.getPath('documents'), 'Star', 'GTA');
+  const dest = path.join(dir, GAME_FILE);
+  let done = 0, total = 0, last = Date.now(), lastDone = 0, fin = false;
+  fs.mkdirSync(dir, { recursive: true });
+  const out = fs.createWriteStream(dest);
+  const tick = setInterval(() => {
+    const n = Date.now(), sp = (done - lastDone) / ((n - last) / 1000);
+    last = n; lastDone = done; send('dl', { done, total, speed: sp });
+  }, 500);
+  const finish = (err) => {
+    if (fin) return; fin = true; clearInterval(tick); dl = null;
+    send('dl', { done, total: total || done, speed: 0, end: err ? 'error' : 'ok', dir, msg: err && String(err.message || err) });
+  };
+  const pipe = (rs, t) => {
+    total = t; dl = { rs, out, tick, dest };
+    rs.on('data', c => done += c.length); rs.on('error', finish);
+    out.on('finish', () => finish()); rs.pipe(out);
+  };
+  if (DOWNLOAD_URL) {
+    (DOWNLOAD_URL.startsWith('https') ? https : http).get(DOWNLOAD_URL, res => {
+      if (res.statusCode !== 200) return finish(new Error('HTTP ' + res.statusCode));
+      pipe(res, +res.headers['content-length'] || 0);
+    }).on('error', finish);
+  } else {
+    const src = path.join(base, 'game-files', GAME_FILE);
+    if (!fs.existsSync(src)) { out.destroy(); return finish(new Error('NOFILE')); }
+    pipe(fs.createReadStream(src), fs.statSync(src).size);
+  }
+  return true;
+});
+ipcMain.on('dl:pause', (_, p) => { if (dl) p ? dl.rs.pause() : dl.rs.resume(); });
+ipcMain.on('dl:cancel', () => {
+  if (!dl) return;
+  clearInterval(dl.tick); dl.rs.destroy(); dl.out.destroy(); fs.unlink(dl.dest, () => {});
+  dl = null; send('dl', { end: 'cancel' });
+});
+ipcMain.on('openPath', (_, p) => { if (p) shell.openPath(p); });
+
+// ====== НАСТРОЙКИ GTA ======
+// gta:info — параметры ПК для подбора профиля; gta:apply — сохраняет выбранные настройки.
+// Когда пришлёшь файл настроек, запись в него добавляется внутри gta:apply (место отмечено TODO).
+const PS_INFO = String.raw`$o=Get-CimInstance Win32_OperatingSystem
+$cpu=Get-CimInstance Win32_Processor | Select-Object -First 1
+$vr=@{}
+try { Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.'HardwareInformation.qwMemorySize') { $vr[$_.DriverDesc]=[math]::Round($_.'HardwareInformation.qwMemorySize'/1GB,1) } } } catch {}
+$g=@(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Microsoft|Basic|Remote' } | ForEach-Object { [pscustomobject]@{n=$_.Name;v=$vr[$_.Name]} })
+$d=@(Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' } | ForEach-Object { $l=$_.DriveLetter; $t='Unknown'; try { $p=Get-Partition -DriveLetter $l -ErrorAction Stop; $pd=Get-PhysicalDisk -ErrorAction Stop | Where-Object { $_.DeviceId -eq "$($p.DiskNumber)" } | Select-Object -First 1; if ($pd) { $t=[string]$pd.MediaType } } catch {}; [pscustomobject]@{l="$l";t=$t;free=[math]::Round($_.SizeRemaining/1GB)} })
+$pf=(Get-CimInstance Win32_PageFileUsage -ErrorAction SilentlyContinue | Measure-Object AllocatedBaseSize -Sum).Sum
+[pscustomobject]@{ramGB=[math]::Round($o.TotalVisibleMemorySize/1MB);commitGB=[math]::Round($o.TotalVirtualMemorySize/1MB);pageMB=[int]$pf;cpu=$cpu.Name;cores=[int]$cpu.NumberOfLogicalProcessors;mhz=[int]$cpu.MaxClockSpeed;gpu=$g;drives=$d} | ConvertTo-Json -Depth 4 -Compress`;
+// Данные о ПК для автоподбора: ОЗУ, лимит подкачки, видеокарта и её память, ядра, тип дисков (SSD/HDD).
+ipcMain.handle('gta:info', () => new Promise(res => {
+  const fb = { ramGB: Math.round(os.totalmem() / 1073741824), cores: os.cpus().length, cpu: (os.cpus()[0] || {}).model || '', mhz: (os.cpus()[0] || {}).speed || 0, commitGB: 0, gpu: [], drives: [] };
+  if (process.platform !== 'win32') return res(fb);
+  execFile('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + PS_INFO], { windowsHide: true, timeout: 25000, maxBuffer: 1 << 22 }, (e, out) => {
+    try { const j = JSON.parse(out); j.gpu = [].concat(j.gpu || []); j.drives = [].concat(j.drives || []); res(Object.assign(fb, j)); } catch (x) { res(fb); }
+  });
+}));
+ipcMain.on('sys:pagefile', () => exec('control sysdm.cpl,,3'));
+ipcMain.handle('gta:apply', (_, cfg) => {
+  try {
+    const dir = path.join(app.getPath('documents'), 'Star', 'GTA');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'star-settings.json'), JSON.stringify(cfg, null, 2));
+    // TODO: здесь записать cfg в настоящий файл настроек GTA (формат придёт позже)
+    return true;
+  } catch (e) { return false; }
+});
+
+// ====== ВХОД ЧЕРЕЗ DISCORD: ОТКРЫВАЕМ НЕ В EDGE ======
+// Если браузер по умолчанию не Edge — открываем его. Если Edge — ищем Chrome, Brave, Firefox, Opera или Яндекс.Браузер.
+function openInBrowser(url) {
+  if (process.platform !== 'win32') return shell.openExternal(url);
+  require('child_process').exec('reg query "HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice" /v ProgId', (e, out) => {
+    if (!e && !/MSEdge/i.test(out)) return shell.openExternal(url);
+    const pf = process.env['ProgramFiles'], pf86 = process.env['ProgramFiles(x86)'], la = process.env['LOCALAPPDATA'];
+    const rel = ['Google\\Chrome\\Application\\chrome.exe', 'BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+      'Mozilla Firefox\\firefox.exe', 'Programs\\Opera\\opera.exe', 'Programs\\Opera GX\\opera.exe', 'Yandex\\YandexBrowser\\Application\\browser.exe'];
+    const found = rel.flatMap(r => [pf, pf86, la].map(b => b && path.join(b, r))).find(f => f && require('fs').existsSync(f));
+    if (found) spawn(found, [url], { detached: true, stdio: 'ignore' }).unref(); else shell.openExternal(url);
+  });
+}
+
+// ====== САМОУСТАНОВКА (для portable exe) ======
+// Первый запуск Star-Launcher-1.0.0.exe: копирует себя в C:\Program Files\Star Launcher (Windows спросит разрешение),
+// создаёт ярлык на рабочем столе и в меню «Пуск» и запускает установленную копию.
+// Если разрешение не дали — ставит в AppData без прав администратора. Лог: %TEMP%\nebula-setup.log
+const PS_SETUP = `param($Src,$Dir,$Desktop,$Menu,$IconSrc)
+$ErrorActionPreference='Stop'
+try {
+  New-Item -ItemType Directory -Force $Dir | Out-Null
+  $Dest = Join-Path $Dir 'Star Launcher.exe'
+  Copy-Item -LiteralPath $Src -Destination $Dest -Force
+  $Ico = Join-Path $Dir 'icon.ico'
+  if (Test-Path -LiteralPath $IconSrc) { Copy-Item -LiteralPath $IconSrc -Destination $Ico -Force }
+  $sh = New-Object -ComObject WScript.Shell
+  foreach ($p in @((Join-Path $Desktop 'Star Launcher.lnk'), (Join-Path $Menu 'Star Launcher.lnk'))) {
+    $l = $sh.CreateShortcut($p); $l.TargetPath = $Dest; $l.WorkingDirectory = $Dir
+    if (Test-Path -LiteralPath $Ico) { $l.IconLocation = $Ico }
+    $l.Save()
+  }
+} catch { $_ | Out-String | Out-File (Join-Path $env:TEMP 'nebula-setup.err') }
+`;
+const logSetup = m => { try { require('fs').appendFileSync(path.join(app.getPath('temp'), 'nebula-setup.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} };
+async function selfInstall() {
+  const fs = require('fs');
+  let src = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (!src && process.env.PORTABLE_EXECUTABLE_DIR && process.env.PORTABLE_EXECUTABLE_APP_FILENAME)
+    src = path.join(process.env.PORTABLE_EXECUTABLE_DIR, process.env.PORTABLE_EXECUTABLE_APP_FILENAME + '.exe');
+  if (!src || process.platform !== 'win32') return false;
+  const dir = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Star Launcher');
+  const dest = path.join(dir, 'Star Launcher.exe');
+  const userDir = path.join(process.env.LOCALAPPDATA, 'Programs', 'Star Launcher');
+  const userDest = path.join(userDir, 'Star Launcher.exe');
+  const here = path.resolve(src).toLowerCase();
+  if (here === dest.toLowerCase() || here === userDest.toLowerCase()) return false;   // уже установленная копия
+  logSetup('install from ' + src);
+  const splash = new BrowserWindow({ width: 420, height: 150, frame: false, resizable: false, alwaysOnTop: true, backgroundColor: '#000000' });
+  splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#000;color:#fff;font-family:Segoe UI,sans-serif;display:grid;place-items:center;height:100vh"><div style="text-align:center"><div style="font-size:22px;font-weight:800;letter-spacing:.35em">STAR RP</div><p style="color:#999;font-size:13px">Установка лаунчера… если Windows спросит разрешение, нажмите «Да»</p></div></body>'));
+  const desktop = app.getPath('desktop');
+  const menuAll = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+  const tmp = app.getPath('temp'), iconTmp = path.join(tmp, 'nebula-icon.ico'), ps1 = path.join(tmp, 'nebula-setup.ps1'), errf = path.join(tmp, 'nebula-setup.err');
+  try { fs.copyFileSync(path.join(__dirname, 'build', 'icon.ico'), iconTmp); } catch (e) { logSetup('icon: ' + e.message); }
+  try { fs.unlinkSync(errf); } catch (e) {}
+  fs.writeFileSync(ps1, '\ufeff' + PS_SETUP);
+  const args = `-NoProfile -ExecutionPolicy Bypass -File "${ps1}" -Src "${src}" -Dir "${dir}" -Desktop "${desktop}" -Menu "${menuAll}" -IconSrc "${iconTmp}"`;
+  const cmd = `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '${args.replace(/'/g, "''")}'`;
+  await new Promise(r => require('child_process').execFile('powershell', ['-NoProfile', '-Command', cmd], e => { if (e) logSetup('elevate: ' + e.message); r(); }));
+  try { if (fs.existsSync(errf)) logSetup('setup error: ' + fs.readFileSync(errf, 'utf8')); } catch (e) {}
+  let ok = fs.existsSync(dest) && fs.existsSync(path.join(desktop, 'Star Launcher.lnk')), launch = dest;
+  logSetup('program files install ok=' + ok);
+  if (!ok) {   // без прав администратора: ставим в профиль пользователя
+    try {
+      fs.mkdirSync(userDir, { recursive: true });
+      fs.copyFileSync(src, userDest);
+      const ico = path.join(userDir, 'icon.ico');
+      try { fs.copyFileSync(iconTmp, ico); } catch (e) {}
+      const o = { target: userDest, cwd: userDir, icon: fs.existsSync(ico) ? ico : userDest, iconIndex: 0, description: 'Star Launcher' };
+      shell.writeShortcutLink(path.join(desktop, 'Star Launcher.lnk'), 'create', o);
+      shell.writeShortcutLink(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Star Launcher.lnk'), 'create', o);
+      launch = userDest; ok = true; logSetup('user install ok');
+    } catch (e) { logSetup('user install failed: ' + e.message); }
+  }
+  splash.close();
+  if (!ok) { dialog.showErrorBox('Star Launcher', 'Не удалось установить лаунчер.\nПодробности в файле:\n' + path.join(tmp, 'nebula-setup.log')); return false; }
+  spawn(launch, [], { detached: true, stdio: 'ignore' }).unref();
+  return true;
+}
+
+// ====== НУЖНЫЕ КОМПОНЕНТЫ ======
+// Проверяем Microsoft Visual C++ Redistributable (нужен GTA VI и большинству модов) и при отсутствии ставим.
+// Windows один раз спросит разрешение (UAC).
+async function ensureRuntimes() {
+  if (process.platform !== 'win32') return;
+  const have = await new Promise(r => require('child_process').exec(
+    'reg query "HKLM\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64" /v Installed',
+    (e, out) => r(!e && /0x1/.test(out))));
+  if (have) return;
+  try {
+    const res = await fetch('https://aka.ms/vs/17/release/vc_redist.x64.exe');
+    const f = path.join(app.getPath('temp'), 'vc_redist.x64.exe');
+    require('fs').writeFileSync(f, Buffer.from(await res.arrayBuffer()));
+    require('child_process').exec(`powershell -NoProfile -Command "Start-Process -FilePath '${f}' -ArgumentList '/install','/quiet','/norestart' -Verb RunAs -Wait"`);
+  } catch (e) {}
+}
+
+
+// ====== ПОРТЫ (VIctory / GTAC / Portheon): ставятся РЯДОМ с папкой игры, не внутрь неё ======
+// Каждый порт: архив port-files/<file> (кладётся внутрь лаунчера) ИЛИ ссылка url на ваш хостинг. sha256 необязателен (нижний регистр).
+// launch: файл запуска внутри порта (.cmd/.bat/.exe). check: файлы, по которым узнаём, что порт установлен. menu: порт читает victory-settings.txt (F1-меню VIctory).
+// Игру лаунчер не качает и не раздаёт: игрок указывает папку со своей копией (game_scarlett_master.exe).
+const crypto = require('crypto'), os = require('os');
+const { exec, execFile } = require('child_process');
+const GAME_EXE = 'game_scarlett_master.exe';
+const PORTS = {
+  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: '', sha256: '', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
+  gtac: { name: 'GTAC', desc: 'Альтернативный порт', dir: 'StarPort-gtac', file: 'gtac-port.zip', url: '', sha256: '', launch: '', check: [], menu: false },
+  portheon: { name: 'Portheon', desc: 'Альтернативный порт', dir: 'StarPort-portheon', file: 'portheon-port.zip', url: '', sha256: '', launch: '', check: [], menu: false }
+};
+let activePort = 'victory';
+const portOf = () => PORTS[activePort] || PORTS.victory;
+const portFileOf = P => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.file);
+const psq = s => String(s).replace(/'/g, "''");
+const pSend = (msg, pct, extra) => send('port', { msg, pct, ...(extra || {}) });
+const tarBin = () => process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+const psUnzip = (zip, dst) => new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${psq(zip)}' -DestinationPath '${psq(dst)}' -Force`], { windowsHide: true }, e => e ? no(e) : ok()));
+// Быстрая распаковка встроенным tar.exe (Windows 10/11) с процентами по числу файлов; если его нет, запасной путь через PowerShell
+function extractZip(zip, dst, onPct) {
+  return new Promise(ok => {
+    fs.mkdirSync(dst, { recursive: true });
+    execFile(tarBin(), ['-tf', zip], { maxBuffer: 1 << 27, windowsHide: true }, (e, out) => {
+      if (e && e.code === 'ENOENT') return psUnzip(zip, dst).then(ok, er => ok(er));
+      const total = e ? 0 : out.split('\n').filter(Boolean).length, c = spawn(tarBin(), ['-xvf', zip, '-C', dst], { windowsHide: true });
+      let n = 0, tail = ''; const feed = b => { const s = b.toString(); tail = (tail + s).slice(-300); n += (s.match(/\n/g) || []).length; if (total) onPct(Math.min(99, n / total * 100)); };
+      c.stdout.on('data', feed); c.stderr.on('data', feed);
+      c.on('error', () => psUnzip(zip, dst).then(ok, er => ok(er)));
+      c.on('close', code => ok(code === 0 ? undefined : new Error(tail.trim().split('\n').pop() || 'tar ' + code)));
+    });
+  }).then(r => { if (r instanceof Error) throw r; });
+}
+async function getFile(url, dest, label, base, span) {
+  const r = await fetch(url, { redirect: 'follow' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0, h = crypto.createHash('sha256'), out = fs.createWriteStream(dest), rd = r.body.getReader(), t0 = Date.now();
+  let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break; out.write(value); h.update(value); got += value.length;
+    if (total) pSend(label, base + got / total * span, { speed: got / Math.max((Date.now() - t0) / 1000, 0.2) / 1048576 });
+  }
+  await new Promise(res => out.end(res)); return h.digest('hex');
+}
+const portDirFor = (d, P) => path.join(path.dirname(d), P.dir);   // рядом с папкой игры
+const portDirOf = d => portDirFor(d, portOf());
+function migratePorts(d) {   // старые установки внутри папки игры переносим на уровень выше
+  for (const P of Object.values(PORTS)) { const old = path.join(d, P.dir), neu = portDirFor(d, P); try { if (fs.existsSync(old) && !fs.existsSync(neu)) fs.renameSync(old, neu); } catch (e) {} }
+}
+// как в play-gta6-framegen.ps1: нужны game_scarlett_master.exe и shaders.rpf или MicrosoftGame.config
+const gameCheck = d => !d || !fs.existsSync(path.join(d, GAME_EXE)) ? 'В папке нет game_scarlett_master.exe'
+  : (fs.existsSync(path.join(d, 'shaders.rpf')) || fs.existsSync(path.join(d, 'MicrosoftGame.config'))) ? '' : 'Это не папка с игрой: нет shaders.rpf или MicrosoftGame.config';
+const findRoot = (dir, marker, depth = 0) => {
+  if (marker ? fs.existsSync(path.join(dir, marker)) : depth > 0) return dir;
+  if (depth > 2) return null;
+  const ents = fs.readdirSync(dir, { withFileTypes: true });
+  if (!marker && depth === 0) { const ds = ents.filter(e => e.isDirectory()); return ds.length === 1 && ents.length === 1 ? findRoot(path.join(dir, ds[0].name), marker, 1) : dir; }
+  for (const f of ents) if (f.isDirectory()) { const r = findRoot(path.join(dir, f.name), marker, depth + 1); if (r) return r; }
+  return null;
+};
+// ---- поиск папки с игрой ----
+const SKIP = /^(\$|System Volume|Windows|Program Files|ProgramData|node_modules|AppData|StarPort)/i;
+function scanGames(root, depth) {
+  const out = [];
+  const walk = (dir, n) => {
+    let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    if (ents.some(e => e.isFile() && e.name.toLowerCase() === GAME_EXE) && !gameCheck(dir)) { out.push(dir); return; }
+    if (n <= 0) return;
+    for (const e of ents) if (e.isDirectory() && !SKIP.test(e.name)) walk(path.join(dir, e.name), n - 1);
+  };
+  walk(root, depth); return out;
+}
+ipcMain.handle('dir:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: папка, в которой лежит папка с игрой' });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+});
+ipcMain.handle('game:scan', (_, parent) => parent ? scanGames(parent, 3) : []);
+// Автопоиск: папки лаунчера (Документы\Star) и типичные папки игр на дисках
+ipcMain.handle('game:auto', () => {
+  const docs = app.getPath('documents'), out = new Set();
+  [path.join(docs, 'Star', 'GTA'), path.join(docs, 'Star')].forEach(r => scanGames(r, 3).forEach(x => out.add(x)));
+  for (const L of 'CDEFGH') for (const n of ['Games', 'XboxGames', 'GTA', 'GTA6', 'GTA VI']) { const r = L + ':\\' + n; if (fs.existsSync(r)) scanGames(r, 3).forEach(x => out.add(x)); }
+  return [...out];
+});
+// ---- порты ----
+ipcMain.handle('port:select', (_, id) => { activePort = PORTS[id] ? id : 'victory'; return activePort; });
+ipcMain.handle('port:list', (_, d) => { if (d) migratePorts(d); return Object.entries(PORTS).map(([id, P]) => ({ id, name: P.name, desc: P.desc, menu: !!P.menu,
+  configured: !!P.launch && !!(P.url || fs.existsSync(portFileOf(P))),
+  installed: !!d && !!P.launch && (P.check.length ? P.check.every(f => fs.existsSync(path.join(portDirFor(d, P), f))) : fs.existsSync(path.join(portDirFor(d, P), P.launch))) })); });
+ipcMain.handle('port:status', (_, d) => {
+  const why = gameCheck(d); if (why) return { game: false, why };
+  migratePorts(d);
+  const P = portOf(), p = portDirOf(d), x = f => fs.existsSync(path.join(p, f));
+  return { game: true, id: activePort, dir: p, port: !!P.launch && (P.check.length ? P.check.every(x) : x(P.launch)), built: P.menu ? x('target/release/victory.exe') : true,
+    dlss: x('nvidia-sdk/Streamline/bin/x64/sl.interposer.dll'), fsr: x('amd-sdk/FidelityFX/bin/amd_fidelityfx_framegeneration_dx12.dll') };
+});
+let portBusy = false;
+ipcMain.handle('port:install', async (_, d) => {
+  const why = gameCheck(d); if (why) return { ok: false, msg: why };
+  if (portBusy) return { ok: false, msg: 'уже идёт установка' };
+  const P = portOf(); if (!P.launch) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
+  portBusy = true;
+  const work = path.join(path.dirname(d), '.star-port-work'), pd = portDirOf(d);   // рабочая папка на том же диске: перенос в конце мгновенный
+  try {
+    fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
+    const zip = path.join(work, P.file); let hash = '';
+    if (P.url) { pSend('Скачиваем порт ' + P.name, 0); hash = await getFile(P.url, zip, 'Скачиваем порт ' + P.name, 0, 55); }
+    else {
+      const src = portFileOf(P);
+      if (!fs.existsSync(src)) throw new Error('нет файла порта: положите ' + P.file + ' в папку port-files или впишите url в PORTS');
+      pSend('Подготовка', 2); fs.copyFileSync(src, zip);
+      if (P.sha256) hash = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
+    }
+    if (P.sha256 && hash !== P.sha256.toLowerCase()) throw new Error('контрольная сумма архива не совпала');
+    const a = P.url ? 55 : 5;
+    pSend('Распаковываем', a); await extractZip(zip, path.join(work, 'x'), p => pSend('Распаковываем', a + p / 100 * (93 - a)));
+    const root = findRoot(path.join(work, 'x'), P.check[0] || P.launch); if (!root) throw new Error('в архиве нет ' + (P.check[0] || P.launch));
+    pSend('Устанавливаем', 94);
+    for (const keep of ['victory-settings.txt', 'bindings.ini', 'nvidia-sdk', 'amd-sdk', 'D3D12'])   // настройки игрока и скачанные SDK не теряем при переустановке
+      try { if (fs.existsSync(path.join(pd, keep)) && !fs.existsSync(path.join(root, keep))) fs.renameSync(path.join(pd, keep), path.join(root, keep)); } catch (e) {}
+    fs.rmSync(pd, { recursive: true, force: true });
+    try { fs.renameSync(root, pd); } catch (e) { fs.cpSync(root, pd, { recursive: true }); }
+    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), d + '\r\n');
+    for (const f of P.check) if (!fs.existsSync(path.join(pd, f))) throw new Error('в архиве нет ' + f);
+    pSend('Готово', 100); return { ok: true };
+  } catch (e) { return { ok: false, msg: String(e.message || e).slice(0, 220) }; }
+  finally { portBusy = false; try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) {} }
+});
+// ---- запуск с экраном «Игра запускается»: вывод порта пишется в лог и показывается в лаунчере, ошибки понятны ----
+const lstamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+const lkeep = (dir, n) => { try { fs.readdirSync(dir).sort().slice(0, -n).forEach(f => fs.rmSync(path.join(dir, f), { force: true })); } catch (e) {} };
+const gsend = m => send('game', m);
+const hintFor = t => /cargo|rustc|rustup|link\.exe/i.test(t) ? 'Порт не собран: нужен target\\release\\victory.exe (или Rust и Visual Studio Build Tools).'
+  : /game.?dir|game_scarlett|Test-GameDir|не найден[аы]? папк/i.test(t) ? 'Порт не нашёл папку игры. Выберите игру заново в настройках GTA.'
+  : /D3D12Core|Agility|0x8007007E|DLL/i.test(t) ? 'Не хватает системных файлов (D3D12Core.dll, SDK). Проверьте интернет и запустите ещё раз: скрипт докачает их.'
+  : /outofmemory|out of memory|0x8007000E|commit/i.test(t) ? 'Не хватает памяти. Увеличьте файл подкачки и включите «Экономию памяти».'
+  : /Execution|policy|ExecutionPolicy/i.test(t) ? 'Windows блокирует запуск скриптов PowerShell. Запустите лаунчер от имени администратора или разрешите скрипты.'
+  : 'Порт завершился с ошибкой. Откройте лог и пришлите его разработчику.';
+let gameWatch = null;
+function launchPort(d, mode) {
+  if (gameCheck(d)) return { ok: false, msg: gameCheck(d) };
+  const P = portOf(), pd = portDirOf(d); if (!P.launch || !fs.existsSync(path.join(pd, P.launch))) return { ok: false, msg: 'Порт не установлен' };
+  if (P.menu && !fs.existsSync(path.join(pd, 'target', 'release', 'victory.exe'))) {
+    let cargo = true; try { require('child_process').execFileSync(process.platform === 'win32' ? 'where' : 'which', ['cargo'], { stdio: 'ignore' }); } catch (e) { cargo = false; }
+    if (!cargo) return { ok: false, msg: hintFor('cargo') };
+  }
+  const n = /^[1-6]$/.test(String(mode)) ? String(mode) : '1';
+  try {
+    const env = { ...process.env, VICTORY_GAME_DIR: d, GAME_DIR: d };
+    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), d + '\r\n');
+    const logs = path.join(app.getPath('documents'), 'Star', 'logs'); fs.mkdirSync(logs, { recursive: true }); lkeep(logs, 9);
+    const logf = path.join(logs, 'launch-' + lstamp() + '.log'), lg = fs.createWriteStream(logf);
+    const isCmd = /\.(cmd|bat)$/i.test(P.launch);
+    const c = isCmd ? spawn('cmd.exe', ['/c', P.launch].concat(P.menu ? [n] : []), { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn(path.join(pd, P.launch), [], { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const tail = [], t0 = Date.now(); let seen = false, buf = '';
+    const feed = b => { lg.write(b); buf += b.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); for (const l of ls) { if (!l.trim()) continue; tail.push(l.slice(0, 200)); if (tail.length > 30) tail.shift(); gsend({ line: l.trim() }); } };
+    c.stdout.on('data', feed); c.stderr.on('data', feed);
+    if (gameWatch) clearInterval(gameWatch);
+    gameWatch = setInterval(() => {   // окно игры появилось: у victory.exe есть заголовок окна
+      if (seen || process.platform !== 'win32') return;
+      execFile('tasklist', ['/V', '/FI', 'IMAGENAME eq victory.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, out) => {
+        if (seen || e || !out) return; const row = out.split(/\r?\n/).find(l => /^"victory\.exe"/i.test(l)); if (!row) return;
+        const cols = row.match(/"([^"]*)"/g) || [], title = (cols[cols.length - 1] || '').replace(/"/g, '');
+        if (title && title !== 'N/A') { seen = true; gsend({ phase: 'window' }); }
+      });
+    }, 2000);
+    c.on('error', e => { clearInterval(gameWatch); gsend({ phase: 'exit', error: true, hint: 'Не удалось запустить файл порта: ' + e.message, tail: tail.slice(-12) }); });
+    c.on('close', code => {
+      clearInterval(gameWatch); lg.end();
+      const bad = code !== 0 && !seen;
+      gsend({ phase: 'exit', code, error: bad, tail: tail.slice(-12), hint: bad ? hintFor(tail.join('\n')) : '', log: logf, secs: Math.round((Date.now() - t0) / 1000) });
+      try { if (win && win.isMinimized()) { win.restore(); win.show(); } } catch (e) {}
+    });
+    gsend({ phase: 'start' });
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: String(e.message || e) }; }
+}
+ipcMain.handle('port:run', (_, d, mode) => launchPort(d, mode));
+ipcMain.handle('port:restart', async (_, d, mode) => {   // «Сохранить и перезапустить игру»
+  await new Promise(r => execFile('taskkill', ['/IM', 'victory.exe', '/F'], { windowsHide: true }, () => r()));
+  await nap(1200); return launchPort(d, mode);
+});
+ipcMain.on('launch:logs', () => { const l = path.join(app.getPath('documents'), 'Star', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
+// Прогрузка шейдеров: victory.exe warm (список шейдеров пишется во время игры).
+ipcMain.handle('port:warm', (_, d, nv) => new Promise(res => {
+  const pd = portDirOf(d), exe = path.join(pd, 'target', 'release', 'victory.exe');
+  if (gameCheck(d) || !fs.existsSync(exe)) return res({ ok: false, msg: 'нет target\\release\\victory.exe: сначала запустите игру один раз' });
+  const env = { ...process.env, VICTORY_GAME_DIR: d }; if (nv) env.VICTORY_HOST_WAVE = '32';
+  const c = spawn(exe, ['warm'], { cwd: pd, env, windowsHide: true });
+  let last = ''; const feed = b => b.toString().split(/\r?\n/).filter(Boolean).forEach(l => { last = l.slice(0, 160); pSend(last); });
+  c.stdout.on('data', feed); c.stderr.on('data', feed);
+  c.on('error', e => res({ ok: false, msg: String(e.message) })); c.on('close', code => res({ ok: code === 0, msg: last }));
+}));
+ipcMain.handle('port:fsr', (_, d) => {
+  const pd = portDirOf(d); if (!fs.existsSync(path.join(pd, 'Get-AMD-FSR.cmd'))) return false;
+  try { spawn('cmd.exe', ['/c', `start "FSR 3" /D "${pd}" cmd /c Get-AMD-FSR.cmd`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { return false; }
+});
+ipcMain.on('port:logs', () => { const l = path.join(process.env.LOCALAPPDATA || '', 'victory', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
+// ---- сохранения игры: экспорт в папку StarSaves рядом с игрой и импорт оттуда (как пункты F1-меню) ----
+const dataDir = () => process.env.VICTORY_DATA_DIR || (process.env.VICTORY_HOME ? path.join(process.env.VICTORY_HOME, 'data') : path.join(process.env.LOCALAPPDATA || '', 'victory', 'data'));
+const savesDir = d => path.join(path.dirname(d), 'StarSaves'), stampS = () => new Date().toISOString().replace(/[:.]/g, '-');
+ipcMain.handle('save:export', (_, d) => {
+  try { const src = dataDir(); if (!fs.existsSync(src)) return { ok: false, code: 'none' }; const dest = path.join(savesDir(d), stampS()); fs.mkdirSync(dest, { recursive: true }); fs.cpSync(src, dest, { recursive: true }); return { ok: true, dest }; } catch (e) { return { ok: false, code: 'err' }; }
+});
+ipcMain.handle('save:list', (_, d) => { try { return fs.readdirSync(savesDir(d), { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('_')).map(e => e.name).sort().reverse(); } catch (e) { return []; } });
+ipcMain.handle('save:import', (_, d, name) => {
+  try {
+    if (!/^[\w.\- ]+$/.test(name) || name.startsWith('.')) return false;
+    const src = path.join(savesDir(d), name), dst = dataDir(); if (!fs.existsSync(src)) return false;
+    if (fs.existsSync(dst)) { const bk = path.join(savesDir(d), '_backup-' + stampS()); fs.mkdirSync(bk, { recursive: true }); fs.cpSync(dst, bk, { recursive: true }); }   // текущие сохранения не теряются
+    fs.mkdirSync(dst, { recursive: true }); fs.cpSync(src, dst, { recursive: true, force: true }); return true;
+  } catch (e) { return false; }
+});
+// ---- настройки (victory-settings.txt): тот же файл, что пишет F1-меню в игре ----
+const cfgPath = d => path.join(portDirOf(d), 'victory-settings.txt');
+ipcMain.handle('cfg:read', (_, d) => {
+  const vals = {};
+  try { fs.readFileSync(cfgPath(d), 'utf8').split(/\r?\n/).forEach(l => { const m = l.match(/^\s*(VICTORY_[A-Z0-9_]+)\s*=(.*)$/); if (m) vals[m[1]] = m[2].trim(); }); } catch (e) {}
+  return { vals, file: cfgPath(d) };
+});
+ipcMain.handle('cfg:write', (_, d, o) => {
+  try {
+    const f = cfgPath(d); let L = [];
+    try { L = fs.readFileSync(f, 'utf8').split(/\r?\n/); } catch (e) {}
+    while (L.length && L[L.length - 1] === '') L.pop();
+    for (const k of Object.keys(o)) {
+      if (!/^VICTORY_[A-Z0-9_]+$/.test(k)) continue;
+      const i = L.findIndex(l => new RegExp('^\\s*' + k + '\\s*=').test(l));
+      if (o[k] === null) { if (i >= 0) L.splice(i, 1); } else if (i >= 0) L[i] = k + '=' + o[k]; else L.push(k + '=' + o[k]);
+    }
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, L.join('\r\n') + '\r\n'); return true;
+  } catch (e) { return false; }
+});
+ipcMain.handle('cfg:reset', (_, d) => { try { fs.mkdirSync(path.dirname(cfgPath(d)), { recursive: true }); fs.writeFileSync(cfgPath(d), ''); return true; } catch (e) { return false; } });
+// ---- управление (bindings.ini) ----
+const stFile = () => path.join(app.getPath('userData'), 'star-launcher.json');
+const stGet = () => { try { return JSON.parse(fs.readFileSync(stFile(), 'utf8')); } catch (e) { return {}; } };
+const stSet = o => { try { fs.writeFileSync(stFile(), JSON.stringify({ ...stGet(), ...o })); } catch (e) {} };
+const BIND_DEFAULT = ['# Edit while the game is closed, or save for your next launch.', '# Multiple keys for one button are separated by commas. Mouse1 = left, Mouse2 = right.',
+  '# A-Z, 0-9, named keys below, or Windows virtual key codes such as 0xA2.', '# Sensitivity is stick deflection per cursor pixel over an 8 ms polling interval.',
+  'Sensitivity = 0.135', 'MoveUp = W', 'MoveDown = S', 'MoveLeft = A', 'MoveRight = D', 'RT = Mouse1', 'LT = Mouse2', 'A = Shift, Enter', 'B = R, Backspace', 'X = Space', 'Y = F',
+  'LB = Tab', 'RB = Q', 'LS = Ctrl', 'RS = Mouse3', 'Menu = Esc', 'View = V', 'DpadUp = Up', 'DpadDown = Down', 'DpadLeft = Left', 'DpadRight = Right'].join('\r\n') + '\r\n';
+// Где порт читает bindings.ini, в присланных файлах не указано: ищем рядом с портом и в %LOCALAPPDATA%\victory, иначе создаём там.
+function bindFile(d) {
+  const la = process.env.LOCALAPPDATA || '', pd = portDirOf(d);
+  const c = [stGet().bindFile, path.join(pd, 'bindings.ini'), path.join(pd, 'target', 'release', 'bindings.ini'), path.join(la, 'victory', 'bindings.ini'), path.join(d, 'bindings.ini')].filter(Boolean);
+  return c.find(f => fs.existsSync(f)) || path.join(la, 'victory', 'bindings.ini');
+}
+function bindRead(d) {
+  const f = bindFile(d);
+  if (!fs.existsSync(f)) { try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, BIND_DEFAULT); } catch (e) {} }
+  const vals = {};
+  try { fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { if (l.trim().startsWith('#')) return; const m = l.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (m) vals[m[1]] = m[2]; }); } catch (e) {}
+  return { file: f, vals };
+}
+ipcMain.handle('bind:read', (_, d) => bindRead(d));
+ipcMain.handle('bind:write', (_, d, o) => {
+  try {
+    const f = bindRead(d).file; let L = fs.readFileSync(f, 'utf8').split(/\r?\n/);
+    while (L.length && L[L.length - 1] === '') L.pop();
+    for (const k of Object.keys(o)) {
+      if (!/^[A-Za-z0-9_]+$/.test(k)) continue;
+      const i = L.findIndex(l => !l.trim().startsWith('#') && new RegExp('^\\s*' + k + '\\s*=').test(l)), line = k + ' = ' + o[k];
+      if (i >= 0) L[i] = line; else L.push(line);
+    }
+    fs.writeFileSync(f, L.join('\r\n') + '\r\n'); return true;
+  } catch (e) { return false; }
+});
+ipcMain.handle('bind:pick', async (_, d) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'INI', extensions: ['ini'] }] });
+  if (r.canceled || !r.filePaths[0]) return null; stSet({ bindFile: r.filePaths[0] }); return bindRead(d);
+});
+
+// ====== УДАЛЕНИЕ (Star Launcher.exe --uninstall) ======
+function createUninstall() {
+  win = new BrowserWindow({ width: 620, height: 400, frame: false, transparent: true, resizable: false, show: false, backgroundColor: '#00000000',
+    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  win.loadFile('uninstall.html'); win.once('ready-to-show', () => win.show());
+}
+ipcMain.handle('uninstall:run', async (_, o) => {
+  const exe = process.execPath, dir = path.dirname(exe);
+  if (path.basename(exe).toLowerCase() !== 'star launcher.exe') return false;   // защита: удаляем только установленную копию
+  for (const f of [path.join(app.getPath('desktop'), 'Star RP.lnk'), path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Star RP.lnk')]) { try { fs.unlinkSync(f); } catch (e) {} }
+  await new Promise(r => require('child_process').execFile('reg', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\StarRP', '/f'], { windowsHide: true }, () => r()));
+  if (o && o.data) { try { fs.rmSync(path.join(app.getPath('documents'), 'Star'), { recursive: true, force: true }); } catch (e) {} }
+  // exe занят, пока процесс жив: папка удаляется отдельной командой через пару секунд после выхода
+  spawn('cmd.exe', ['/c', `ping 127.0.0.1 -n 3 >nul & rmdir /s /q "${dir}"`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  return true;
+});
+ipcMain.on('uninstall:close', () => app.quit());
+
+// ====== ПИСЬМА С КОДОМ (EmailJS), запасной путь ======
+ipcMain.handle('mail', async (_, body) => {
+  try {
+    const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return r.ok;
+  } catch (e) { return false; }
+});

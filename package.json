@@ -1,0 +1,63 @@
+{
+  "name": "star-launcher",
+  "version": "1.0.1",
+  "description": "Star RP Launcher",
+  "main": "bootstrap.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:lite": "electron-builder --win -c.win.signAndEditExecutable=false",
+    "build:portable": "electron-builder --win portable",
+    "build:dir": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.star.launcher",
+    "productName": "Star Launcher",
+    "artifactName": "Star-Launcher-Setup-${version}.exe",
+    "files": [
+      "**/*",
+      "!game-files/**",
+      "!port-files/**",
+      "!dist/**",
+      "!tools/**",
+      "!update-out/**",
+      "!update-private.pem"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Star Launcher",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
+      "language": "1049",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "Star-Launcher-${version}.exe"
+    },
+    "asarUnpack": [
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "port-files",
+        "to": "port-files"
+      }
+    ]
+  },
+  "author": "Star"
+}

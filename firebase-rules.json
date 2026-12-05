@@ -1,0 +1,133 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['login']) && newData.child('login').isString() && newData.child('login').val().length <= 40"
+      }
+    },
+    "req": {
+      "$to": {
+        ".read": true,
+        "$from": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['login']) && newData.child('login').isString() && newData.child('login').val().length <= 40"
+        }
+      }
+    },
+    "out": {
+      "$from": {
+        ".read": true,
+        "$to": {
+          ".write": true
+        }
+      }
+    },
+    "fr": {
+      "$a": {
+        ".read": true,
+        "$b": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['login'])"
+        }
+      }
+    },
+    "chat": {
+      "$pair": {
+        ".read": true,
+        "$msg": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['f','m','t']) && newData.child('m').isString() && newData.child('m').val().length <= 500"
+        }
+      }
+    },
+    "gchat": {
+      "$g": {
+        ".read": true,
+        "$msg": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['f','m','t']) && newData.child('m').isString() && newData.child('m').val().length <= 500"
+        }
+      }
+    },
+    "groups": {
+      "$g": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['n','o','m'])"
+      }
+    },
+    "ug": {
+      "$c": {
+        ".read": true,
+        "$g": {
+          ".write": true
+        }
+      }
+    },
+    "av": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isString() && newData.val().length < 40000"
+      }
+    },
+    "imgs": {
+      "$id": {
+        ".read": true,
+        ".write": "!data.exists()",
+        ".validate": "newData.isString() && newData.val().length < 250000"
+      }
+    },
+    "vo": {
+      "$id": {
+        ".read": true,
+        ".write": "!data.exists()",
+        ".validate": "newData.isString() && newData.val().length < 400000"
+      }
+    },
+    "presence": {
+      ".read": true,
+      ".indexOn": ".value",
+      "$code": {
+        ".write": true,
+        ".validate": "newData.isNumber()"
+      }
+    },
+    "cred": {
+      "$k": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['l','s','h','code'])"
+      }
+    },
+    "dc": {
+      "$id": {
+        ".read": true,
+        ".write": "!data.exists() || !newData.exists() || newData.child('code').val() === data.child('code').val()",
+        ".validate": "newData.hasChildren(['code','l']) && newData.child('code').isString() && newData.child('l').isString() && newData.child('l').val().length <= 40"
+      }
+    },
+    "forum": {
+      "t": {
+        ".read": true,
+        "$id": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['title','text','by','ts'])"
+        }
+      },
+      "p": {
+        "$t": {
+          ".read": true,
+          "$id": {
+            ".write": "!data.exists() || !newData.exists()",
+            ".validate": "newData.hasChildren(['text','by','ts'])"
+          }
+        }
+      }
+    }
+  }
+}

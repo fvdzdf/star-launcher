@@ -1,0 +1,36 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Star RP</title><style>
+:root{--ink:#eaf3ff;--mut:#8fb3dc;--ln:rgba(150,200,255,.2);--o1:#ee7a2a;--o2:#f5c542;--red:#d62f1f}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:transparent;overflow:hidden;font:500 14px "Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none}
+.win{position:absolute;inset:8px;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 15% 0%,#0b2a5e,#020a1c 65%);box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px var(--ln);padding:36px 40px;-webkit-app-region:drag}
+.win:before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 30%,rgba(173,109,255,.18),transparent 40%),radial-gradient(circle at 75% 70%,rgba(47,139,255,.16),transparent 42%);animation:dr 12s linear infinite}
+@keyframes dr{to{transform:rotate(360deg)}}
+.win>*{position:relative}
+h1{font-size:13px;font-weight:800;letter-spacing:.34em;color:var(--o2);margin-bottom:18px}
+.t{font-size:28px;font-weight:900;margin-bottom:6px}.sub{color:var(--mut);margin-bottom:26px;min-height:20px}
+.bar{height:10px;border-radius:10px;background:rgba(150,200,255,.14);overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#2f8bff,#7b5cff,#ee7a2a);transition:width .25s}
+.row{display:flex;justify-content:space-between;margin-top:12px;color:var(--mut);font-size:13px}.row b{color:var(--ink);font-weight:800}
+.pc{font-size:46px;font-weight:900;margin-top:18px;letter-spacing:-.02em}
+.file{margin-top:10px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notes{margin-top:14px;font-size:12.5px;line-height:1.5;color:#cfe0ff;max-height:54px;overflow:hidden}
+.err{color:#ffb3a8}
+</style></head><body><div class="win">
+<h1>STAR LAUNCHER</h1><div class="t" id="t"></div><div class="sub" id="s"></div>
+<div class="bar"><i id="b"></i></div>
+<div class="pc"><span id="p">0</span>%</div>
+<div class="row"><span id="a"></span><span id="c"></span></div>
+<div class="file" id="f"></div><div class="notes" id="n"></div>
+</div><script>
+const $=s=>document.querySelector(s),ru=!(navigator.language||'ru').toLowerCase().startsWith('en');
+const Q=(a,b)=>ru?a:b,mb=x=>(x/1048576).toFixed(1),dur=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+$('#t').textContent=Q('Лаунчер обновляется','The launcher is updating');
+window.api&&window.api.onUpd(m=>{
+ if(m.error){$('#t').textContent=Q('Не удалось обновиться','Update failed');$('#s').textContent=m.error;$('#s').className='sub err';$('#f').textContent=Q('Запускаем текущую версию…','Starting the current version…');return}
+ if(m.version)$('#s').textContent=(m.from?m.from+' → ':'')+m.version;
+ if(m.notes)$('#n').textContent=m.notes;
+ if(typeof m.pct==='number'){$('#b').style.width=m.pct+'%';$('#p').textContent=Math.floor(m.pct)}
+ if(m.total!=null)$('#a').innerHTML=Q('Скачано ','Downloaded ')+'<b>'+mb(m.got||0)+'</b> '+Q('из ','of ')+'<b>'+mb(m.total)+'</b> '+Q('МБ','MB');
+ if(m.speed!=null)$('#c').innerHTML='<b>'+mb(m.speed)+'</b> '+Q('МБ/с · осталось ','MB/s · left ')+'<b>'+dur(m.eta||0)+'</b>';
+ if(m.file)$('#f').textContent=Q('Файл ','File ')+m.i+Q(' из ',' of ')+m.n+': '+m.file;
+ if(m.done){$('#t').textContent=Q('Готово! Запускаем…','Done! Starting…');$('#b').style.width='100%';$('#p').textContent='100'}
+});
+</script></body></html>

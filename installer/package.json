@@ -1,0 +1,23 @@
+{
+  "name": "star-rp-setup",
+  "version": "1.0.0",
+  "description": "Star RP Setup",
+  "main": "main.js",
+  "author": "Star",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.star.setup",
+    "productName": "Star RP Setup",
+    "files": ["main.js", "preload.js", "index.html", "build/icon.png", "!payload/**"],
+    "extraResources": [{ "from": "payload", "to": "payload" }],
+    "win": { "target": "portable", "icon": "build/icon.ico" },
+    "portable": { "artifactName": "Star-RP-Setup.exe" }
+  }
+}

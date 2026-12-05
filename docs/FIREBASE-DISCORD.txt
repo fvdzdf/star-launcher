@@ -1,0 +1,8 @@
+ВХОД ЧЕРЕЗ DISCORD И БАЗА
+1. discord.com/developers/applications -> ваше приложение -> OAuth2 -> Redirects:
+   добавьте ровно   http://127.0.0.1:53682/cb
+   Client ID вписан в main.js (DISCORD_CLIENT_ID).
+2. Firebase -> Realtime Database -> Правила: удалить всё, вставить firebase-rules.json, «Опубликовать».
+   Без этих правил защита «один Discord = один аккаунт» работает хуже.
+3. Адрес базы (DB_URL) и SUPPORT_URL лежат в index.html.
+Важно: без Firebase Authentication или своего сервера любой, кто разберётся в базе, технически сможет читать и менять данные.
