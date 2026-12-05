@@ -320,7 +320,7 @@ const crypto = require('crypto'), os = require('os');
 const { exec, execFile } = require('child_process');
 const GAME_EXE = 'game_scarlett_master.exe';
 const PORTS = {
-  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: '', sha256: '', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
+  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
   gtac: { name: 'GTAC', desc: 'Альтернативный порт', dir: 'StarPort-gtac', file: 'gtac-port.zip', url: '', sha256: '', launch: '', check: [], menu: false },
   portheon: { name: 'Portheon', desc: 'Альтернативный порт', dir: 'StarPort-portheon', file: 'portheon-port.zip', url: '', sha256: '', launch: '', check: [], menu: false }
 };
@@ -346,8 +346,13 @@ function extractZip(zip, dst, onPct) {
   }).then(r => { if (r instanceof Error) throw r; });
 }
 async function getFile(url, dest, label, base, span) {
-  const r = await fetch(url, { redirect: 'follow' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  let r = null;
+  for (let attempt = 0; attempt < 3; attempt++) {   // до трёх попыток при обрыве связи
+    try { r = await fetch(url, { redirect: 'follow' }); } catch (e) { if (attempt < 2) continue; throw new Error('нет связи с сервером (' + e.message.slice(0, 60) + ')'); }
+    if (!r || !r.ok) { if (attempt < 2) continue; }
+    break;
+  }
+  if (!r || !r.ok) throw new Error(r ? 'HTTP ' + r.status : 'нет связи с сервером');
   const total = +r.headers.get('content-length') || 0, h = crypto.createHash('sha256'), out = fs.createWriteStream(dest), rd = r.body.getReader(), t0 = Date.now();
   let got = 0;
   for (;;) {
