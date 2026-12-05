@@ -51,5 +51,8 @@ verify.txt
 push.bat
 main.js.bak
 *.mp3
+# музыка и трейлер нужны в лаунчере — не игнорируем их:
+!assets/media/*.mp3
+!update/files/assets/media/*
 v.txt
 update-out/

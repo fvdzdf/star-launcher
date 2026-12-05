@@ -1,1 +1,4 @@
 port-files/*.zip filter=lfs diff=lfs merge=lfs -text
+update/files/main.js -text
+update/files/preload.js -text
+assets/media/* binary
