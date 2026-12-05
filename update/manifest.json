@@ -1,16 +1,16 @@
 {
- "version": "1.0.1",
- "notes": "GTA VI — обновлены все упоминания GTA V на GTA VI; исправлен адрес сервера обновлений; исправлено окно прогресса обновления.",
+ "version": "1.0.2",
+ "notes": "Улучшен выбор папки с игрой: лаунчер сам ищет game_scarlett_master.exe; запуск порта с профилем настроек и прогрузкой шейдеров",
  "files": [
   {
    "p": "index.html",
-   "sha": "7f57850c284ff553884c78aa9d716c055676cd5de56461fd08095c05483edeba",
-   "size": 705730
+   "sha": "8f4b018e06fc51be9cf30d86607ad868910664b717aa3ea31c2c0d653644175c",
+   "size": 707096
   },
   {
    "p": "main.js",
-   "sha": "4f5d9a2eda4fb95c6dfaadfe5d924619c000f9fca7e363304989d3454e05c372",
-   "size": 49436
+   "sha": "22625da6c9bb2bed83c9d19498c6245e54791229846eceb515bb83952997db35",
+   "size": 50886
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "3567bded2a49c336283df085e0071a04774cc5938ac5688cb256ff17f38b40cc",
+   "sha": "4dcd3d8dbc48a14713ae0eada48907d426e69ee0787a97e9b631f42df7937cc9",
    "size": 19
   },
   {

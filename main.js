@@ -384,11 +384,26 @@ function scanGames(root, depth) {
   };
   walk(root, depth); return out;
 }
-ipcMain.handle('dir:pick', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: папка, в которой лежит папка с игрой' });
-  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
-});
 ipcMain.handle('game:scan', (_, parent) => parent ? scanGames(parent, 3) : []);
+// ручное указание папки с игрой: ищем game_scarlett_master.exe в самой папке или на один уровень вглубь
+function findMaster(root, depth) {
+  if (!root || !fs.existsSync(root)) return null;
+  let found = null;
+  (function walk(d, lv) {
+    if (found || lv > depth) return;
+    try { fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+      if (found) return;
+      if (e.isFile() && e.name.toLowerCase() === 'game_scarlett_master.exe') found = d;
+      else if (e.isDirectory() && !/^(System|bin|StarPort)$/i.test(e.name)) walk(path.join(d, e.name), lv + 1);
+    }); } catch (e) {}
+  })(root, 0);
+  return found;
+}
+ipcMain.handle('dir:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: папка с игрой (нужен game_scarlett_master.exe)' });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return findMaster(r.filePaths[0], 2) || r.filePaths[0];   // если exe найден — вернём его папку, иначе выбранную
+});
 // Автопоиск: папки лаунчера (Документы\Star) и типичные папки игр на дисках
 ipcMain.handle('game:auto', () => {
   const docs = app.getPath('documents'), out = new Set();
