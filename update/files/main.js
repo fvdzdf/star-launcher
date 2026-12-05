@@ -6,7 +6,7 @@ const UNINSTALL = process.argv.includes('--uninstall');   // запуск из �
 // Как выпустить обновление: node tools/make-update.js 1.0.3 "что нового", затем выложить папку update-out на хостинг по адресу UPDATE_URL.
 // Игрок при запуске видит окно «Лаунчер обновляется» с процентами, скоростью и временем. Менять exe и ставить Setup заново не нужно.
 const UPDATE_URL = 'https://raw.githubusercontent.com/fvdzdf/star-launcher/main/update/';   // папка update в репозитории GitHub
-const UPDATE_PUBKEY = '';   // публичный ключ из `node tools/make-update.js --genkey` (без него проверяются только суммы файлов, это менее безопасно)
+const UPDATE_PUBKEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAW2WpiUSr6Sr3bFu//YLhy127AdnImJ4kdNgU9C1/hIk=\n-----END PUBLIC KEY-----\n";   // публичный ключ из `node tools/make-update.js --genkey` (без него проверяются только суммы файлов, это менее безопасно)
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const curVer = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'version.json'), 'utf8')).version || '0.0.0'; } catch (e) { return '0.0.0'; } };
 const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -429,7 +429,7 @@ ipcMain.handle('port:status', (_, d) => {
     dlss: x('nvidia-sdk/Streamline/bin/x64/sl.interposer.dll'), fsr: x('amd-sdk/FidelityFX/bin/amd_fidelityfx_framegeneration_dx12.dll') };
 });
 let portBusy = false;
-ipcMain.handle('port:install', async (_, d) => {
+const portInstallRun = async (d) => {
   const why = gameCheck(d); if (why) return { ok: false, msg: why };
   if (portBusy) return { ok: false, msg: 'уже идёт установка' };
   const P = portOf(); if (!P.launch) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
@@ -459,7 +459,10 @@ ipcMain.handle('port:install', async (_, d) => {
     pSend('Готово', 100); return { ok: true };
   } catch (e) { return { ok: false, msg: String(e.message || e).slice(0, 220) }; }
   finally { portBusy = false; try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) {} }
-});
+};
+ipcMain.handle('port:install', portInstallRun);
+// «Скачать порт» — кнопка под «СКАЧАТЬ» на странице загрузки. Всегда VIctory, тот же поток с прогрессом и проверкой sha256.
+ipcMain.handle('port:download', async (_, d) => { activePort = 'victory'; return portInstallRun(d); });
 // ---- запуск с экраном «Игра запускается»: вывод порта пишется в лог и показывается в лаунчере, ошибки понятны ----
 const lstamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 const lkeep = (dir, n) => { try { fs.readdirSync(dir).sort().slice(0, -n).forEach(f => fs.rmSync(path.join(dir, f), { force: true })); } catch (e) {} };

@@ -1,0 +1,4 @@
+remote manifest version: 1.0.2
+{'p': 'index.html', 'sha': '8f4b018e06fc51be9cf30d86607ad868910664b717aa3ea31c2c0d653644175c', 'size': 707096}
+{'p': 'main.js', 'sha': '22625da6c9bb2bed83c9d19498c6245e54791229846eceb515bb83952997db35', 'size': 50886}
+{'p': 'version.json', 'sha': '4dcd3d8dbc48a14713ae0eada48907d426e69ee0787a97e9b631f42df7937cc9', 'size': 19}

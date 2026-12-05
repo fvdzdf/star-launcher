@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
   onGame: cb => ipcRenderer.on('game', (_, m) => cb(m)),
   onUpd: cb => ipcRenderer.on('upd', (_, m) => cb(m)),
   launchLogs: () => ipcRenderer.send('launch:logs'),
+  portDownload: d => ipcRenderer.invoke('port:download', d),
   portInstall: d => ipcRenderer.invoke('port:install', d),
   portRun: (d, m) => ipcRenderer.invoke('port:run', d, m),
   portWarm: (d, nv) => ipcRenderer.invoke('port:warm', d, nv),

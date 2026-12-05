@@ -1,21 +1,21 @@
 {
- "version": "1.0.3",
- "notes": "Порт VIctory скачивается прямо из GitHub кнопкой «Установить порт»; обновлённая сборка с F1-меню и автопрогрузкой шейдеров",
+ "version": "1.0.4",
+ "notes": "Кнопка «Скачать порт» под кнопкой скачивания",
  "files": [
   {
    "p": "index.html",
-   "sha": "8f4b018e06fc51be9cf30d86607ad868910664b717aa3ea31c2c0d653644175c",
-   "size": 707096
+   "sha": "e5e4b8488be378d1bcc16b53cdb8741620f321ab195bb623059f98d53651b266",
+   "size": 711122
   },
   {
    "p": "main.js",
-   "sha": "806730f67717c6e851ed27ce994a99c67b038021f209719a78aed08d809a7c5e",
-   "size": 51422
+   "sha": "d53bcdca4087e5eed4f73b3c756f30a377767898c1618497eb41d4d86931d01d",
+   "size": 51258
   },
   {
    "p": "preload.js",
-   "sha": "9a666189b77f202793b76c80b36fb742883e53a7cec94e355cac1bc6b17fd80c",
-   "size": 2254
+   "sha": "d47ff38c53ed57a73c008ae0c8b59ca7dd1d92c36f8c06cd4271eae3ad6f4315",
+   "size": 2315
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "0a09096f43024b7ddb2a75cde075e0640b510475a9a037d231bba1fea8c5c04f",
+   "sha": "2087396b015b7e82ad6c2f857c817c625816b31172e75071ba943e1b7fc32980",
    "size": 19
   },
   {
@@ -117,5 +117,6 @@
    "sha": "cf3f25f56c28e0f94cd5398168d36e1e14ab852705b8a907b14c641a305529e4",
    "size": 1412
   }
- ]
+ ],
+ "sig": "+pBpHNprYwjGpZUFwytrf+g19IOXjhZZTrGTR+5hFZOLuXOYrwUhMVwlgaIpaNVsuruMFTghyMR+8aNBgta5Cw=="
 }

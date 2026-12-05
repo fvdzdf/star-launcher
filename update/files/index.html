@@ -338,7 +338,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
   <div class="pg" id="p-srv"></div>
   <div class="pg" id="p-news"><h2 data-t="nnews"></h2><div class="news" id="newsg"></div></div>
   <div class="pg" id="p-dl"><div class="dlw"><div class="cover"></div><h1>Grand Theft Auto VI</h1><p class="sub" id="dlinfo"></p><small class="hint" id="dlmeta" style="margin:-14px 0 20px"></small>
- <button class="btn big" id="dlbtn" data-t="dlb" onclick="dlStart()"></button>
+ <button class="btn big" id="pdbtn" onclick="pdPort()" style="margin-top:12px;background:linear-gradient(90deg,#2f8bff,#7b5cff);border-color:rgba(123,92,255,.6)">Скачать порт</button>
  <div class="dlp" id="dlp" style="display:none">
   <div class="dlt"><b id="dlpc">0%</b><span id="dlst" data-t="dld"></span></div>
   <div class="pbar"><div id="dlbar"></div></div>
@@ -446,7 +446,7 @@ function modeVals(m){return{VICTORY_MENU_CONSOLE:m.c,VICTORY_MENU_DLSS:isNv()?m.
 var PT0=0;
 const fmtDur=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function pLogUpd(){const l=$('#plog'),b=$('#ppct');if(l)l.textContent=PLOG;if(b)b.style.width=PPCT+'%'}
-if(window.api&&window.api.onPort)window.api.onPort(m=>{if(m.pct!=null){PPCT=m.pct;const el=(Date.now()-PT0)/1000,eta=m.pct>3?el*(100-m.pct)/m.pct:0;
+if(window.api&&window.api.onPort)window.api.onPort(m=>{if(window.PDOPEN)pdUpd(m);if(m.pct!=null){PPCT=m.pct;const el=(Date.now()-PT0)/1000,eta=m.pct>3?el*(100-m.pct)/m.pct:0;
  PLOG=(m.msg||'')+' · '+Math.floor(m.pct)+'%'+(PT0?' · '+Q('прошло ','elapsed ')+fmtDur(el)+(eta?' · '+Q('осталось ~','left ~')+fmtDur(eta):''):'')+(m.speed?' · '+m.speed.toFixed(1)+' '+Q('МБ/с','MB/s'):'')}else if(m.msg)PLOG=m.msg;pLogUpd()});
 async function cfgLoad(){if(!hasMenu()){CFG={};BIND={vals:{},file:''};return}const r=await window.api.cfgRead(PD);CFG=r.vals||{};BIND=await window.api.bindRead(PD)||{vals:{},file:''}}
 async function pStat(){
@@ -933,4 +933,44 @@ async function fgpDo(){const np=$('#m2').value;if(np.length<6)return merr('e6');
 let pr=0;render();
 const iv=setInterval(()=>{pr+=Math.random()*9+3;if(pr>=100){pr=100;clearInterval(iv);setTimeout(()=>{const s=LS('session'),u=s&&(LS('accounts')||{})[s];u?enter(u):show('auth')},500)}
  $('#pf').style.width=pr+'%';$('#lt').textContent=t('l'+Math.min(4,Math.floor(pr/26)+1))},260);
-</script><script src="electric-logo.js"></script><script src="fx.js"></script></body></html>
+</script><script src="electric-logo.js"></script><script src="fx.js"></script>
+<script>
+(function(){
+ var st=document.createElement('style');st.textContent=`
+ .pdov{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 15% 0%,#0b2a5e,#020a1c 65%)}
+ .pdov.on{display:flex}
+ .pdov:before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 30%,rgba(173,109,255,.18),transparent 40%),radial-gradient(circle at 75% 70%,rgba(47,139,255,.16),transparent 42%);animation:dr 12s linear infinite}
+ @keyframes dr{to{transform:rotate(360deg)}}
+ .pdcard{position:relative;width:min(560px,92vw);border-radius:24px;background:rgba(8,18,40,.72);box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 0 0 1px rgba(150,200,255,.2);padding:34px 40px;color:#eaf3ff;font:500 14px "Segoe UI",system-ui,sans-serif}
+ .pdcard h1{font-size:12px;font-weight:800;letter-spacing:.34em;color:#f5c542;margin-bottom:16px}
+ .pdtitle{font-size:26px;font-weight:900;margin-bottom:6px}
+ .pdmsg{color:#8fb3dc;margin-bottom:24px;min-height:20px;font-size:13px}
+ .pdbar{height:10px;border-radius:10px;background:rgba(150,200,255,.14);overflow:hidden}
+ .pdbar i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#2f8bff,#7b5cff,#ee7a2a);transition:width .25s}
+ .pdpc{font-size:46px;font-weight:900;margin-top:16px;letter-spacing:-.02em}
+ .pdrow{display:flex;justify-content:space-between;margin-top:10px;color:#8fb3dc;font-size:13px}
+ .pdrow b{color:#eaf3ff;font-weight:800}`;document.head.appendChild(st);
+ var d=document.createElement('div');d.id='pdov';
+ d.innerHTML='<div class="pdcard"><h1>STAR LAUNCHER · PORT</h1><div class="pdtitle" id="pdtitle">Скачивание порта</div><div class="pdmsg" id="pdmsg">Готовимся…</div><div class="pdbar"><i id="pdbar"></i></div><div class="pdpc"><span id="pdnum">0</span>%</div><div class="pdrow"><span id="pdsp"></span><span id="pdeta"></span></div></div>';
+ document.body.appendChild(d);window.PDOPEN=false;
+})();
+function pdFmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function pdUpd(m){if(!window.PDOPEN)return;var g=id=>document.getElementById(id);
+ if(typeof m.pct==='number'){g('pdbar').style.width=m.pct+'%';g('pdnum').textContent=Math.floor(m.pct)}
+ if(m.msg)g('pdmsg').textContent=m.msg;
+ var el=(Date.now()-window.PT0)/1000,pct=m.pct||0;
+ if(m.speed!=null)g('pdsp').innerHTML='<b>'+((m.speed/1048576).toFixed(1))+'</b> МБ/с';
+ if(pct>3)g('pdeta').innerHTML='осталось <b>'+pdFmt(el*(100-pct)/pct)+'</b>'}
+async function pdPort(){
+ var b=document.getElementById('pdbtn'),ov=document.getElementById('pdov');
+ if(PBUSY){toast(Q('Установка уже идёт','Install already running'));return}
+ b.disabled=true;window.PDOPEN=true;window.PT0=Date.now();PPCT=0;ov.classList.add('on');
+ document.getElementById('pdtitle').textContent=Q('Скачивание порта VIctory','Downloading port VIctory');
+ try{
+  var r=await window.api.portDownload(PD);
+  if(!r||!r.ok){document.getElementById('pdmsg').textContent=r&&r.msg?r.msg:Q('Не удалось скачать порт','Port download failed');toast(Q('Ошибка скачивания порта','Port download failed')+': '+(r&&r.msg||''),true)}
+  else{document.getElementById('pdmsg').textContent=Q('Готово! Порт установлен','Done! Port installed');setTimeout(()=>toast(Q('Успешно! Порт установлен','Success! Port installed')),900);if(typeof pStat==='function')pStat()}
+ }catch(e){document.getElementById('pdmsg').textContent=String(e&&e.message||e);toast(Q('Ошибка скачивания порта','Port download failed')+': '+String(e&&e.message||e),true)}
+ finally{window.PDOPEN=false;ov.classList.remove('on');b.disabled=false;b.textContent='Скачать порт'}
+}
+</script></body></html>
