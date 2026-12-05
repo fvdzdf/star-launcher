@@ -58,7 +58,7 @@ async function runUpdate() {
   cleanOldUpdates();
   const m = await checkUpdate(); if (!m) return false;
   const w = new BrowserWindow({ width: 560, height: 360, frame: false, transparent: true, resizable: false, show: false, backgroundColor: '#00000000',
-    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' } });
   await new Promise(r => { w.webContents.once('did-finish-load', r); w.loadFile('update.html'); }); w.show();
   const send = d => { try { w.webContents.send('upd', d); } catch (e) {} };
   send({ pct: 0, version: m.version, from: curVer(), notes: m.notes || '' });
@@ -78,12 +78,19 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 780, minWidth: 640, minHeight: 500,
     icon: path.join(__dirname, 'build', 'icon.png'), frame: false, backgroundColor: '#05060f', show: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.js') }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' }
   });
   win.loadFile('index.html');
   win.once('ready-to-show', () => win.show());
 }
-app.whenReady().then(async () => { if (UNINSTALL) return createUninstall(); if (await runUpdate()) return; if (await selfInstall()) return app.quit(); createWindow(); ensureRuntimes(); });
+app.whenReady().then(() => {
+  if (UNINSTALL) return createUninstall();
+  createWindow(); ensureRuntimes();   // okno srazu — bez ozhidaniya seti i apdeita
+  (async () => {                      // apostle i pervaya ustanovalka — v fone
+    try { if (await runUpdate()) return; } catch {}
+    try { if (await selfInstall()) app.quit(); } catch {}
+  })();
+});
 app.on('window-all-closed', () => app.quit());
 
 ipcMain.on('win', (_, a) => { if (!win) return; if (a === 'min') win.minimize(); if (a === 'restore') { win.restore(); win.show(); } if (a === 'close') win.close(); });
@@ -144,6 +151,7 @@ const DOWNLOAD_URL = '';
 let dl = null;
 const send = (c, d) => win && win.webContents.send(c, d);
 ipcMain.handle('dl:start', () => {
+  if (!process.env.STAR_DL_ALLOW) return { ok: false, msg: 'GTA VI load temporarily suspended' };
   if (dl) return;
   const base = app.isPackaged ? process.resourcesPath : __dirname;
   const dir = path.join(app.getPath('documents'), 'Star', 'GTA');
@@ -345,21 +353,59 @@ function extractZip(zip, dst, onPct) {
     });
   }).then(r => { if (r instanceof Error) throw r; });
 }
-async function getFile(url, dest, label, base, span) {
-  let r = null;
-  for (let attempt = 0; attempt < 3; attempt++) {   // до трёх попыток при обрыве связи
-    try { r = await fetch(url, { redirect: 'follow' }); } catch (e) { if (attempt < 2) continue; throw new Error('нет связи с сервером (' + e.message.slice(0, 60) + ')'); }
-    if (!r || !r.ok) { if (attempt < 2) continue; }
-    break;
-  }
-  if (!r || !r.ok) throw new Error(r ? 'HTTP ' + r.status : 'нет связи с сервером');
-  const total = +r.headers.get('content-length') || 0, h = crypto.createHash('sha256'), out = fs.createWriteStream(dest), rd = r.body.getReader(), t0 = Date.now();
-  let got = 0;
-  for (;;) {
-    const { done, value } = await rd.read(); if (done) break; out.write(value); h.update(value); got += value.length;
-    if (total) pSend(label, base + got / total * span, { speed: got / Math.max((Date.now() - t0) / 1000, 0.2) / 1048576 });
-  }
-  await new Promise(res => out.end(res)); return h.digest('hex');
+
+async function httpGet(url, headers, depth) {           // https-zapros s 30x i Range
+  if (depth > 6) throw new Error('too many redirects');
+  return new Promise((res, rej) => {
+    let u = new URL(url);
+    const req = https.request({ method: 'GET', headers, path: u.pathname + u.search, host: u.host }, r => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+        r.resume(); res(null);
+        httpGet(new URL(r.headers.location, url).href, headers, depth + 1).then(res, rej); return;
+      }
+      let b = ''; r.on('data', c => b += c); r.on('end', () => res({ r, body: b }));
+    }).on('error', rej);
+    req.setTimeout(25000, () => { req.destroy(); rej(new Error('timeout')); });
+  });
+}
+function shaOf(p) {                              // sha256 faila potokovo
+  const h = crypto.createHash('sha256'), s = fs.createReadStream(p);
+  return new Promise((res, rej) => { s.on('data', c => h.update(c)); s.on('end', () => res(h.digest('hex'))); s.on('error', rej); });
+}
+async function getFileSlow(url, dest, label, base, span) {   // rezerv: odnopotok
+  const r = await httpGet(url, { 'User-Agent': 'StarLauncher' }, 0); if (!r.r.ok) throw new Error('HTTP ' + r.r.status);
+  const out = fs.createWriteStream(dest); let got = 0;
+  await new Promise((res, rej) => { r.body.on('data', c => { got += c.length; out.write(c); pSend(label, base + (got / (+r.body.length || 1)) * span); }); r.body.on('end', () => res()); r.body.on('error', rej); });
+  return shaOf(dest);
+}
+async function getFile(url, dest, label, base, span) {       // paralel'nye segmenty Range — skorost' x2-x8 na GitHub
+  const CH = 32 * 1024 * 1024, W = 8; let size = 0;
+  try {                                                    // uznat' obshchii razmer segmentom bytes=0..CH-1
+    const hr = await httpGet(url, { 'Range': `bytes=0-${CH - 1}`, 'User-Agent': 'StarLauncher' }, 0);
+    if (!hr || !hr.r.headers['content-range']) throw new Error('no range');
+    size = +String(hr.r.headers['content-range']).split('/').pop();
+  } catch { size = 0; }
+  if (!size) return getFileSlow(url, dest, label, base, span);
+  const fd = await new Promise((res, rej) => fs.open(dest, 'w', (e, f) => e ? rej(e) : res(f)));
+  const segs = []; for (let s = 0; s < size; s += CH) segs.push(s);
+  let got = 0; const t0 = Date.now();
+  const worker = async (i) => {
+    for (let a = i; a < segs.length; a += W) {
+      const s = segs[a], e = Math.min(s + CH - 1, size - 1);
+      for (let att = 0; att < 4; att++) {
+        try {
+          const rr = await httpGet(url, { 'Range': `bytes=${s}-${e}`, 'User-Agent': 'StarLauncher' }, 0);
+          if (!rr || !rr.r.ok) throw new Error('HTTP ' + (rr ? rr.r.status : '?'));
+          await new Promise((r2, j2) => fs.write(fd, rr.body, 0, rr.body.length, s, err => err ? j2(err) : r2()));
+          got += Math.min(CH, size - s); pSend(label, base + (got / size) * span, { speed: got / Math.max((Date.now() - t0) / 1000, .01) });
+        } catch (ex) { if (att === 3) throw ex; await new Promise(rs => setTimeout(rs, 500)); }
+      }
+    }
+  };
+  try { await Promise.all(Array.from({ length: W }, (_, i) => worker(i))); } catch (e) { try { fs.closeSync(fd); } catch {} throw e; }
+  const hex = await shaOf(dest);          // sha256 vsego faila odnim chteniem
+  try { fs.closeSync(fd); } catch {}
+  return hex;
 }
 const portDirFor = (d, P) => path.join(path.dirname(d), P.dir);   // рядом с папкой игры
 const portDirOf = d => portDirFor(d, portOf());
@@ -426,7 +472,7 @@ ipcMain.handle('port:status', (_, d) => {
   migratePorts(d);
   const P = portOf(), p = portDirOf(d), x = f => fs.existsSync(path.join(p, f));
   return { game: true, id: activePort, dir: p, port: !!P.launch && (P.check.length ? P.check.every(x) : x(P.launch)), built: P.menu ? x('target/release/victory.exe') : true,
-    dlss: x('nvidia-sdk/Streamline/bin/x64/sl.interposer.dll'), fsr: x('amd-sdk/FidelityFX/bin/amd_fidelityfx_framegeneration_dx12.dll') };
+    dlss: x('nvidia-sdk/Streamline/bin/x64/sl.interposer.dll'), fsr: x('amd_fidelityfx_framegeneration_dx12.dll'), warm: x('.warmed') };
 });
 let portBusy = false;
 const portInstallRun = async (d) => {
@@ -501,13 +547,14 @@ function launchPort(d, mode) {
         const cols = row.match(/"([^"]*)"/g) || [], title = (cols[cols.length - 1] || '').replace(/"/g, '');
         if (title && title !== 'N/A') { seen = true; gsend({ phase: 'window' }); }
       });
-    }, 2000);
+    }, 900);
     c.on('error', e => { clearInterval(gameWatch); gsend({ phase: 'exit', error: true, hint: 'Не удалось запустить файл порта: ' + e.message, tail: tail.slice(-12) }); });
     c.on('close', code => {
       clearInterval(gameWatch); lg.end();
       const bad = code !== 0 && !seen;
+      if (!bad && pd) try { fs.writeFileSync(path.join(pd, '.warmed'), new Date().toISOString()); } catch (e) {}   // первый успешный запуск: шейдеры прогреты больше не требуется
       gsend({ phase: 'exit', code, error: bad, tail: tail.slice(-12), hint: bad ? hintFor(tail.join('\n')) : '', log: logf, secs: Math.round((Date.now() - t0) / 1000) });
-      try { if (win && win.isMinimized()) { win.restore(); win.show(); } } catch (e) {}
+      try { if (bad && win) { if (win.isMinimized()) win.restore(); win.show(); } } catch (e) {}   // при ошибке возвращаем лаунчер, иначе он остаётся свёрнутым в тени игры
     });
     gsend({ phase: 'start' });
     return { ok: true };
@@ -612,7 +659,7 @@ ipcMain.handle('bind:pick', async (_, d) => {
 // ====== УДАЛЕНИЕ (Star Launcher.exe --uninstall) ======
 function createUninstall() {
   win = new BrowserWindow({ width: 620, height: 400, frame: false, transparent: true, resizable: false, show: false, backgroundColor: '#00000000',
-    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+    icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' } });
   win.loadFile('uninstall.html'); win.once('ready-to-show', () => win.show());
 }
 ipcMain.handle('uninstall:run', async (_, o) => {
@@ -633,4 +680,30 @@ ipcMain.handle('mail', async (_, body) => {
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return r.ok;
   } catch (e) { return false; }
+});
+
+
+// ===== exe game_scarlett_master.exe: auto-search / manual select / warm marker =====
+const EXE_SKIP = ['target', 'node_modules', '.git', 'System Volume Information', '$RECYCLE.BIN'];
+function findExe(dir, depth) {
+  if (depth > 6) return null;
+  let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+  for (const e of ents) { const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (EXE_SKIP.some(n => e.name.toLowerCase().startsWith(n.toLowerCase()))) continue; const r = findExe(p, depth + 1); if (r) return r; }
+    else if (/^game_scarlett_master/i.test(e.name)) return p; }
+  return null;
+}
+ipcMain.handle('exe:auto', (_, d) => {
+  let p = d && findExe(d, 0);
+  const par = d ? path.dirname(d) : null; if (!p && par && /^[A-Za-z]:/.test(par)) p = findExe(par, 0);   // game papka ryadom s StarPort
+  return p ? { path: p, dir: path.dirname(p) } : null;
+});
+ipcMain.handle('exe:pick', async () => {
+  const r = await dialog.showOpenDialog({ title: 'game_scarlett_master.exe', filters: [{ name: '*.exe' }], properties: ['openFile'] });
+  return !r.canceled ? r.filePaths[0] : null;
+});
+ipcMain.handle('port:warmdone', (_, d) => {
+  const f = path.join(portDirOf(d), '.warmed');
+  try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, new Date().toISOString()); } catch {}
+  return { ok: true };
 });

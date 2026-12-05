@@ -1,21 +1,21 @@
 {
- "version": "1.0.4",
- "notes": "Кнопка «Скачать порт» под кнопкой скачивания",
+ "version": "1.0.5",
+ "notes": "Фоновая музыка с ползунок громкости в настройках; трейлер GTA VI на странице новостей; скачивание GTA VI временно недоступно; предзагрузка шейдеров обязательна один раз и кнопка подсветки; ускорен запуск лаунчера",
  "files": [
   {
    "p": "index.html",
-   "sha": "e5e4b8488be378d1bcc16b53cdb8741620f321ab195bb623059f98d53651b266",
-   "size": 711122
+   "sha": "d31b43d4c946bd0cdde17b8bd135c30b0ad8d7dfa18cbea9a143bf9698d703b9",
+   "size": 713543
   },
   {
    "p": "main.js",
-   "sha": "d53bcdca4087e5eed4f73b3c756f30a377767898c1618497eb41d4d86931d01d",
-   "size": 51258
+   "sha": "1d573bfe5ae3492be7a607f4498bbf46041c1c0065765e9903c640a72b39b2e4",
+   "size": 56417
   },
   {
    "p": "preload.js",
-   "sha": "d47ff38c53ed57a73c008ae0c8b59ca7dd1d92c36f8c06cd4271eae3ad6f4315",
-   "size": 2315
+   "sha": "1ca02b4382ddd44ebab90c95829699dbd4cab96e535ee6bde42daf5ea9d09aa1",
+   "size": 2523
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "2087396b015b7e82ad6c2f857c817c625816b31172e75071ba943e1b7fc32980",
+   "sha": "64b5fb649d8c18be103cc7a47c81bcd1354dd7db759a6ab2c09429e547e86f58",
    "size": 19
   },
   {
@@ -66,6 +66,16 @@
    "p": "assets/buttons/story.jpg",
    "sha": "1c0729c4c6fe570e55f98ecca8da02a75b4f044b3431edb0a8d38ab67c708c95",
    "size": 201729
+  },
+  {
+   "p": "assets/media/bgm.mp3",
+   "sha": "8be98b1b9f31597d2227be79080954725abb8e1d5f0e606840dbdfa6bc32f35b",
+   "size": 9890418
+  },
+  {
+   "p": "assets/media/gta6_trailer.mp4",
+   "sha": "82b3c86dd2bfad8af028d1ee5628d31cd313a1d3099122bc9164abdcc1dc37be",
+   "size": 26296254
   },
   {
    "p": "assets/menu/admin.svg",
@@ -118,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "+pBpHNprYwjGpZUFwytrf+g19IOXjhZZTrGTR+5hFZOLuXOYrwUhMVwlgaIpaNVsuruMFTghyMR+8aNBgta5Cw=="
+ "sig": "SsIqCw7DH4aNcJn04azdMtxDJIk2/zg60kcvyR7zG9jvCcDO1MDzTe72HtAuhUxZ+bqnsvLR7feOROEBK9k5Bg=="
 }
