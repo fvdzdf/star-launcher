@@ -138,7 +138,7 @@ ipcMain.handle('discord', () => new Promise((resolve, reject) => {
 }));
 ipcMain.handle('play', (_, exePath, args) => {
   // exePath — путь до игры; args: --user, --party, --members (группа, с которой игрок появится на карте)
-  try { spawn(exePath, args || [], { detached: true, stdio: 'ignore' }).unref(); return true; }
+  try { if (win) win.webContents.send('bgm-stop'); spawn(exePath, args || [], { detached: true, stdio: 'ignore' }).unref(); return true; }
   catch (e) { return false; }
 });
 

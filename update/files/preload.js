@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('api', {
   portDownload: d => ipcRenderer.invoke('port:download', d),
   portInstall: d => ipcRenderer.invoke('port:install', d),
   portRun: (d, m) => ipcRenderer.invoke('port:run', d, m),
+  onBgStop: cb => ipcRenderer.on('bgm-stop', () => cb()),
   portWarm: (d, nv) => ipcRenderer.invoke('port:warm', d, nv),
   exeFind: d => ipcRenderer.invoke('exe:auto', d),
   exePick: () => ipcRenderer.invoke('exe:pick'),

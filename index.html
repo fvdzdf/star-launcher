@@ -954,5 +954,19 @@ async function pdPort(){
  finally{window.PDOPEN=false;b.disabled=false;b.textContent='Скачать порт'}
 }
 </script>
-<script>(function(){try{var A=document.getElementById("bgm"),L=document.getElementById("musl");if(!A)return;var sv=localStorage.getItem("bgm_vol");var v=sv!=null?Math.max(0,Math.min(100,+sv))/100:(L&&+L.value>0?+L.value/100:.6);if(!(v>0))v=.6;function apply(n){A.volume=Math.max(0,Math.min(1,n));try{localStorage.setItem("bgm_vol",String(Math.round(A.volume*100)))}catch(e){}}apply(v);if(L)L.value=Math.round(v*100);var go=function(){var p=A.play();p&&p.catch(function(){})};function resume(){if(!A.paused)return;go()}var setL=function(){apply(+L.value/100)};if(L)L.addEventListener("input",setL);window.addEventListener("load",function(){setTimeout(resume,1500);setTimeout(resume,4000)});document.addEventListener("pointerdown",resume,true);document.addEventListener("keydown",resume,true)}catch(e){}})()</script>
+<script>(function(){try{
+var A=document.getElementById("bgm"),L=document.getElementById("musl");if(!A)return;
+function vol(){var sv=localStorage.getItem("bgm_vol");return sv!=null?Math.max(0,Math.min(1,+sv)/100):((L&&+L.value>0)?+L.value/100:.6);}
+function apply(n){A.volume=Math.max(0,Math.min(1,n));try{localStorage.setItem("bgm_vol",String(Math.round(A.volume*100)))}catch(e){}}
+var was=false;
+function stop(){if(!A.paused){A.pause();was=true;}}
+function go(){try{apply(vol());var p=A.play();p&&p.catch(function(){});}catch(e){}}
+function resume(){if(document.hidden||!document.hasFocus())return;if(was)go();}
+apply(vol());if(L)L.value=Math.round(A.volume*100);
+window.addEventListener("load",function(){setTimeout(go,1500);setTimeout(go,4000);});
+document.addEventListener("pointerdown",resume,true);document.addEventListener("keydown",resume,true);
+window.addEventListener("blur",stop);window.addEventListener("focus",function(){if(was)go();});
+document.addEventListener("visibilitychange",function(){if(document.hidden)stop();else if(was)go();});
+try{if(window.api&&window.api.onBgStop)window.api.onBgStop(function(){A.pause();was=false;});}catch(e){}
+}catch(e){}})()</script></script>
 </body></html>

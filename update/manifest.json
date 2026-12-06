@@ -1,21 +1,21 @@
 {
- "version": "1.0.9",
- "notes": "убрана плашка скачивания порта; кнопка теперь тихая; резервная загрузка портфайлов через Google Drive, незаметно для пользователя",
+ "version": "1.1.0",
+ "notes": "Музыка: играет только при открытом окне лаунчера, останавливается при переключении на другое окно и при запуске игры; убран виджет скачивания порта",
  "files": [
   {
    "p": "index.html",
-   "sha": "83a6355fb8ee00a50b6db3e54586d09bc2a98b9820ce9e973dfdae5e4225fdad",
-   "size": 710702
+   "sha": "fcedf54ce49c8d1dbc5a58c608386bb98bee493901176699257bc047b41ff778",
+   "size": 711093
   },
   {
    "p": "main.js",
-   "sha": "c31a73cbb8f377b1963b228e30a73ef69c7d7597b8f0c52e56368baf2138a080",
-   "size": 63213
+   "sha": "c6312cdebb48add5135ca5ad25624ffd1a79eb057f2bbc0d5dfad891e7fd6521",
+   "size": 63256
   },
   {
    "p": "preload.js",
-   "sha": "1ca02b4382ddd44ebab90c95829699dbd4cab96e535ee6bde42daf5ea9d09aa1",
-   "size": 2523
+   "sha": "67e24abef8f273d567ae418ed530e262f2c2fc944b49ca1d13f6bb975a90b6a8",
+   "size": 2582
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "943cc31d79175386aad75f7e4864256936c1a08cfdab89bb8d92a47c63141961",
+   "sha": "953c380926e3d8fbc08c7b83b0507037427fee154db6e7074341494ef4f368df",
    "size": 19
   },
   {
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "voO/g6L2TY1DFC3PZR5CnaC7v/I9Z+KxQDtj6sBJsO8fPY8XKn8o7zzcfB+qXxlvgzNnTD0ogJNojLZynPMaAw=="
+ "sig": "QDhtKNPdjSExoKgum0HOAT1UogmhYz6aeRdblUkazDfVXrtXIgXIIGA/poKo8BCoHrdzMqQQgVHFtUNA0PX7CA=="
 }
