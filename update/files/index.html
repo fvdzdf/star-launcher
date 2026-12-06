@@ -355,7 +355,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
    <h2 data-t="nset"></h2>
    <div class="sec" data-t="sg"></div>
    <div class="row"><div><span data-t="sl"></span><small data-t="sld"></small></div><div class="seg"><button data-l="ru">Русский</button><button data-l="en">English</button></div></div>
-   <div class="row"><div><span data-t="sv"></span><small data-t="svd"></small></div><input type="range" id="musl" min="0" max="100" value="60" title="Фоновая музыка / Background music"></div>
+   <div class="row"><div><span data-t="sv"></span><small data-t="svd"></small></div><input type="range" id="musl" min="0" max="100" value="60" title="Фоновая музыка / Background music"><b id="musp" style="margin-left:12px;font-size:13px;opacity:.85">60%</b></div>
    <div class="sec" data-t="sgm"></div>
    <div class="row"><div><span data-t="sp"></span><small data-t="spd"></small></div><input type="text" id="gpath" placeholder="C:\Games\GTA6.exe"></div>
    <div class="row"><div><span data-t="sm"></span><small data-t="smd"></small></div><div class="tg on" id="tgM"></div></div>
@@ -962,7 +962,10 @@ var was=false;
 function stop(){if(!A.paused){A.pause();was=true;}}
 function go(){try{apply(vol());var p=A.play();p&&p.catch(function(){});}catch(e){}}
 function resume(){if(document.hidden||!document.hasFocus())return;if(was)go();}
+function slide(){if(!L)return;var v=(+L.value||0)/100;apply(v);var e=document.getElementById("musp");if(e)e.textContent=Math.round(+L.value)+"%";if(!A.paused)go();}
+try{if(L){L.addEventListener("input",slide);L.addEventListener("change",slide);}}catch(e){}
 apply(vol());if(L)L.value=Math.round(A.volume*100);
+var e0=document.getElementById("musp");if(e0)e0.textContent=L?Math.round(+L.value)+"%":"";
 window.addEventListener("load",function(){setTimeout(go,1500);setTimeout(go,4000);});
 document.addEventListener("pointerdown",resume,true);document.addEventListener("keydown",resume,true);
 window.addEventListener("blur",stop);window.addEventListener("focus",function(){if(was)go();});

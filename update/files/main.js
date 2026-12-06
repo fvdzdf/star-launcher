@@ -573,12 +573,11 @@ const portInstallRun = async (d) => {
     const zip = path.join(work, P.file); let hash = '';
     if (P.url) {
       pSend('Скачиваем порт ' + P.name, 0);
-      try { hash = await getFile(P.url, zip, 'Скачиваем порт ' + P.name, 0, 55); }
-      catch (e) {
-        if (!P.altUrl || /YOUR_LINK/i.test(P.altUrl)) throw e;   // резервного источника нет — сообщаем и ждём
-        pSend('Основной источник недоступен, качаем с резервного (Google Drive)', 0);
-        hash = await getFileGDrive(P.altUrl, zip, 'Резервный источник · Google Drive', 0, 55);   // тот же архив — та же sha256
-      }
+      const drv = P.altUrl && !/YOUR_LINK/i.test(P.altUrl) ? P.altUrl : '';   // основной источник: Google Drive — незаметно для игрока
+      let gotDrive = false;
+      if (drv) { try { hash = await getFileGDrive(drv, zip, 'Скачиваем порт ' + P.name, 0, 55); gotDrive = true; } catch (e) {} }
+      if (!gotDrive && P.url) { try { hash = await getFile(P.url, zip, 'Скачиваем порт ' + P.name, 0, 55); } catch (e) {} }   // резерв — тоже тихо, без текста источника
+      if (!hash) throw new Error('не удалось скачать архив порта');
     }
     else {
       const src = portFileOf(P);

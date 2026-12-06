@@ -1,16 +1,16 @@
 {
- "version": "1.1.0",
- "notes": "Музыка: играет только при открытом окне лаунчера, останавливается при переключении на другое окно и при запуске игры; убран виджет скачивания порта",
+ "version": "1.1.1",
+ "notes": "Ползунок громкости починен (сразу меняет звук и показывает %); загрузка порта — через Google Drive с прогрессом в окне лаунчера, источник игроку не виден",
  "files": [
   {
    "p": "index.html",
-   "sha": "fcedf54ce49c8d1dbc5a58c608386bb98bee493901176699257bc047b41ff778",
-   "size": 711093
+   "sha": "a2ee873712f52b26f612e8b6165ec41e0332d4256a0a34176be50255ceb11812",
+   "size": 711516
   },
   {
    "p": "main.js",
-   "sha": "c6312cdebb48add5135ca5ad25624ffd1a79eb057f2bbc0d5dfad891e7fd6521",
-   "size": 63256
+   "sha": "86568f510f115add66e0e86d98ef77919e0fb10c6205c9bd66d07fff6ce27a06",
+   "size": 63348
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "953c380926e3d8fbc08c7b83b0507037427fee154db6e7074341494ef4f368df",
+   "sha": "1db434bce7c7bd2517cfce43af034957cb74ed637ede2e7722e40ddb80a89e1c",
    "size": 19
   },
   {
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "QDhtKNPdjSExoKgum0HOAT1UogmhYz6aeRdblUkazDfVXrtXIgXIIGA/poKo8BCoHrdzMqQQgVHFtUNA0PX7CA=="
+ "sig": "zo3FmWgnMpNNTaAlctO04qSHa224IOrMU5j2UYAC7PsxxfH5wLMz4YTxxuKw6cr6iEjqESuqEIU/4o0/GXAFDA=="
 }
