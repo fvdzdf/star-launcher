@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   win: a => ipcRenderer.send('win', a),
   open: u => ipcRenderer.send('open', u),
+  verGet: () => ipcRenderer.invoke('ver:get'),
   discord: () => ipcRenderer.invoke('discord'),
   play: (p, a) => ipcRenderer.invoke('play', p, a),
   dlStart: () => ipcRenderer.invoke('dl:start'),

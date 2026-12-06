@@ -95,6 +95,7 @@ app.on('window-all-closed', () => app.quit());
 
 ipcMain.on('win', (_, a) => { if (!win) return; if (a === 'min') win.minimize(); if (a === 'restore') { win.restore(); win.show(); } if (a === 'close') win.close(); });
 ipcMain.on('open', (_, url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); });
+ipcMain.handle('ver:get', () => curVer());   // реальная версия из version.json рядом с main.js — видна в лаунчере после обновления
 let dcCancel = null;
 ipcMain.handle('discord', () => new Promise((resolve, reject) => {
   // Настоящий вход через Discord без своего сервера и домена:

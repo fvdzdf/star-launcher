@@ -366,7 +366,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
    <div class="row"><div><span data-t="tf"></span><small id="st2"></small></div><button class="btn g sm" id="tfb" onclick="tfModal()"></button></div></div>
    <div class="sec" data-t="sa"></div>
    <div class="row"><div><span data-t="sla"></span><small data-t="slad"></small></div><div class="tg on" id="tgA"></div></div>
-   <div class="ver"><span data-t="sver"></span> 1.0.0</div>
+   <div class="ver"><span data-t="sver"></span> <span id="vernum">…</span></div>
   </div>
  </div>
  <aside id="rt"><div class="rtp"><div class="chip"><i class="dot2"></i><b id="online">0</b> <span data-t="pn"></span></div><div class="cap"><span class="name">STAR RP</span><h3 data-t="tag"></h3></div></div>
@@ -972,4 +972,5 @@ window.addEventListener("blur",stop);window.addEventListener("focus",function(){
 document.addEventListener("visibilitychange",function(){if(document.hidden)stop();else if(was)go();});
 try{if(window.api&&window.api.onBgStop)window.api.onBgStop(function(){A.pause();was=false;});}catch(e){}
 }catch(e){}})()</script></script>
+<script>document.addEventListener('DOMContentLoaded',function(){try{if(window.api&&window.api.verGet)window.api.verGet().then(function(v){var el=document.getElementById('vernum');if(el&&v)el.textContent=v;}).catch(function(){});}catch(e){}});</script>
 </body></html>
