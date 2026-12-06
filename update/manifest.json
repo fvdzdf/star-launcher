@@ -1,16 +1,16 @@
 {
- "version": "1.0.6",
- "notes": "v1.0.6: тихая до-установка порта в фоне при запуске игры (без плашки скачивания), резервное скачивание с Google Drive, фон на весь экран из 2 фото, фоновая музыка включена по умолчанию, окно лаунчера без изменения размера, окно игры во весь экран.",
+ "version": "1.0.7",
+ "notes": "исправлена подпись манифеста обновлений; окно обновления теперь показывается",
  "files": [
   {
    "p": "index.html",
-   "sha": "d31b43d4c946bd0cdde17b8bd135c30b0ad8d7dfa18cbea9a143bf9698d703b9",
-   "size": 713543
+   "sha": "3da01286b32dff6d54a67ee9379340f925cbd20ae87a99a2e8d4b0a1334fad5f",
+   "size": 714840
   },
   {
    "p": "main.js",
-   "sha": "1d573bfe5ae3492be7a607f4498bbf46041c1c0065765e9903c640a72b39b2e4",
-   "size": 56417
+   "sha": "575a3f6c397ae9e0f80d234122669c00286b4fb26db1c708247f260d98b1bf3a",
+   "size": 59582
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "64b5fb649d8c18be103cc7a47c81bcd1354dd7db759a6ab2c09429e547e86f58",
+   "sha": "c4893f6c7672004a75dd6fcb6bf554447f008b7d9ffd2d640d22bfe9c331ea0c",
    "size": 19
   },
   {
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "SsIqCw7DH4aNcJn04azdMtxDJIk2/zg60kcvyR7zG9jvCcDO1MDzTe72HtAuhUxZ+bqnsvLR7feOROEBK9k5Bg=="
+ "sig": "D/cTE+qJltOx+yFAZ2rFteIvaCEvcQQ9amH7Amb9TIyh1vxjOAkj7YRXL0AwNtu0c1Sf9uOnTuQik7RJFg/VCQ=="
 }
