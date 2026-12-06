@@ -533,9 +533,16 @@ let gameWatch = null;
 const FS_POWERSHELL = `Add-Type -AssemblyName System.Windows.Forms
 $scr=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int w,int h,uint flags);' -Name U32P -Namespace StarWin
-while ($true) {
-  $procs = Get-CimInstance Win32_Process -Filter "name='victory.exe'" -ErrorAction SilentlyContinue
-  if (-not $procs) { break }
+$seen=$false; $deadline=(Get-Date).AddMinutes(15)
+while ((Get-Date) -lt $deadline) {
+  try {
+    $procs = @(Get-CimInstance Win32_Process -Filter "name='victory.exe'" -ErrorAction SilentlyContinue)
+    if ($procs.Count -gt 0) {
+      $seen=$true
+      foreach ($p in $procs) { try { $h=(Get-Process -Id $p.ProcessId).MainWindowHandle; if ($h -and $h -ne [IntPtr]::Zero) { [StarWin.U32P]::SetWindowPos($h,[IntPtr]::Zero,0,0,$scr.Width,$scr.Height,0x0010) } } catch {} }
+    } elseif (-not $seen) { Start-Sleep -Milliseconds 700; continue }
+    else { break }
+  } catch {}
   foreach ($p in $procs) { try { $h=(Get-Process -Id $p.ProcessId).MainWindowHandle; if ($h -and $h -ne [IntPtr]::Zero) { [StarWin.U32P]::SetWindowPos($h,[IntPtr]::Zero,0,0,$scr.Width,$scr.Height,0) } } catch {} }
   Start-Sleep -Milliseconds 600
 }
