@@ -328,7 +328,7 @@ const crypto = require('crypto'), os = require('os');
 const { exec, execFile } = require('child_process');
 const GAME_EXE = 'game_scarlett_master.exe';
 const PORTS = {
-  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', altUrl: '', fs: true, sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
+  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', altUrl: 'https://drive.google.com/uc?export=download&id=1YKy8WmAzXdN6rkg9-1O5RZLfh9dehkoT&confirm=t', fs: true, sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
   gtac: { name: 'GTAC', desc: 'Альтернативный порт', dir: 'StarPort-gtac', file: 'gtac-port.zip', url: '', sha256: '', launch: '', check: [], menu: false },
   portheon: { name: 'Portheon', desc: 'Альтернативный порт', dir: 'StarPort-portheon', file: 'portheon-port.zip', url: '', sha256: '', launch: '', check: [], menu: false }
 };
@@ -373,6 +373,92 @@ function shaOf(p) {                              // sha256 faila potokovo
   const h = crypto.createHash('sha256'), s = fs.createReadStream(p);
   return new Promise((res, rej) => { s.on('data', c => h.update(c)); s.on('end', () => res(h.digest('hex'))); s.on('error', rej); });
 }
+async function getFileGDrive(url, dest, label, base, span) {
+  const cookies = new Map();
+  const headers = { 'User-Agent': 'StarLauncher/1.0' };
+  
+  async function gdRequest(reqUrl, depth = 0) {
+    if (depth > 8) throw new Error('too many redirects');
+    return new Promise((res, rej) => {
+      const u = new URL(reqUrl);
+      const req = https.request({ 
+        method: 'GET', 
+        headers: { ...headers, Cookie: [...cookies.entries()].map(([k,v])=>`${k}=${v}`).join('; ') },
+        path: u.pathname + u.search, 
+        host: u.host 
+      }, r => {
+        let b = '';
+        r.on('data', c => b += c);
+        r.on('end', () => {
+          // Collect cookies from response
+          const setCookies = r.headers['set-cookie'];
+          if (setCookies) {
+            for (const sc of setCookies) {
+              const [k, v] = sc.split(';');
+              cookies.set(k.trim(), v);
+            }
+          }
+          
+          // Check for redirect
+          if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+            r.resume();
+            gdRequest(new URL(r.headers.location, reqUrl).href, depth + 1).then(res, rej);
+            return;
+          }
+          
+          // Check for confirmation page (large file from Google Drive)
+          if (r.statusCode === 200 && b.includes('id="downloadForm"')) {
+            const tokenMatch = b.match(/name="confirm" value="(.*?)"/i);
+            const confirmToken = tokenMatch ? tokenMatch[1] : '';
+            r.resume();
+            const nextUrl = new URL(reqUrl).href + (reqUrl.includes('?') ? '&' : '?') + 'confirm=' + (confirmToken || 't');
+            gdRequest(nextUrl, depth + 1).then(res, rej);
+            return;
+          }
+          
+          res({ r, body: b });
+        });
+      }).on('error', rej);
+      req.setTimeout(30000, () => { req.destroy(); rej(new Error('timeout')); });
+    });
+  }
+  
+  // First try with confirm=t (skip confirmation)
+  let result = await gdRequest(url + '&confirm=t');
+  
+  if (!result || !result.r.ok) {
+    // If that failed, try without any params first to get cookies/redirect info
+    result = await gdRequest(url);
+    if (!result || !result.r.ok) throw new Error('HTTP ' + (result ? result.r.status : '?'));
+  }
+  
+  const out = fs.createWriteStream(dest);
+  let got = 0;
+  const t0 = Date.now();
+  
+  // Get total size from content-length header
+  let totalSize = 0;
+  if (result.r.headers['content-length']) {
+    totalSize = parseInt(result.r.headers['content-length']);
+  }
+  
+  // Stream download with progress and speed
+  await new Promise((res, rej) => {
+    result.body.on('data', c => { 
+      got += c.length; 
+      out.write(c); 
+      const pct = totalSize ? Math.min(99, (got / totalSize) * 100) : 0;
+      const elapsed = Math.max((Date.now() - t0) / 1000, .01);
+      pSend(label, base + (pct / 100) * span, { speed: got / elapsed }); 
+    });
+    result.body.on('end', () => res());
+    result.body.on('error', rej);
+  });
+  
+  return shaOf(dest);
+}
+
+
 async function getFileSlow(url, dest, label, base, span) {   // rezerv: odnopotok
   const r = await httpGet(url, { 'User-Agent': 'StarLauncher' }, 0); if (!r.r.ok) throw new Error('HTTP ' + r.r.status);
   const out = fs.createWriteStream(dest); let got = 0;
@@ -491,7 +577,7 @@ const portInstallRun = async (d) => {
       catch (e) {
         if (!P.altUrl || /YOUR_LINK/i.test(P.altUrl)) throw e;   // резервного источника нет — сообщаем и ждём
         pSend('Основной источник недоступен, качаем с резервного (Google Drive)', 0);
-        hash = await getFile(P.altUrl, zip, 'Резервный источник · Google Drive', 0, 55);   // тот же архив — та же sha256
+        hash = await getFileGDrive(P.altUrl, zip, 'Резервный источник · Google Drive', 0, 55);   // тот же архив — та же sha256
       }
     }
     else {

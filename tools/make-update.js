@@ -2,6 +2,9 @@
 //   node tools/make-update.js --genkey                 один раз: создаёт пару ключей (update-private.pem хранить в секрете!)
 //   node tools/make-update.js 1.0.3 "что нового"       собирает папку update-out: manifest.json + files\...
 // Папку update-out выложите на хостинг по адресу UPDATE_URL (main.js). Игроки получат обновление при следующем запуске лаунчера.
+// ВАЖНО: после первого релиза НИКОГДА не запускайте --genkey — публичный ключ зашит в app.asar
+// установленных клиентов. Перевыпуск ключей ломает автообновление у всех!
+// В этом случае используйте старый update-private.pem или переустанавливайте лаунчер.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), out = path.join(root, 'update-out');
 if (process.argv[2] === '--genkey') {
