@@ -328,14 +328,16 @@ async function ensureRuntimes() {
 const crypto = require('crypto'), os = require('os');
 const { exec, execFile } = require('child_process');
 const GAME_EXE = 'game_scarlett_master.exe';
+// Единственный порт — Star Project, уже встроен в установщик (resources/port-files): скачивать и настраивать нечего.
 const PORTS = {
-  victory: { name: 'VIctory', desc: 'DLSS, Frame Generation, F1-меню настроек', dir: 'StarPort', file: 'star-port.zip', url: 'https://github.com/fvdzdf/star-launcher/releases/download/star-port/star-port.zip', altUrl: 'https://drive.google.com/uc?export=download&id=1YKy8WmAzXdN6rkg9-1O5RZLfh9dehkoT&confirm=t', fs: true, sha256: '31aac5dedad181ddfbffef1151fca5d426474eeda43f803aff4b64ca247ed853', launch: 'PLAY_FRAMEGEN.cmd', check: ['PLAY_FRAMEGEN.cmd', 'scripts/play-gta6-framegen.ps1'], menu: true },
-  gtac: { name: 'GTAC', desc: 'Альтернативный порт', dir: 'StarPort-gtac', file: 'gtac-port.zip', url: '', sha256: '', launch: '', check: [], menu: false },
-  portheon: { name: 'Portheon', desc: 'Альтернативный порт', dir: 'StarPort-portheon', file: 'portheon-port.zip', url: '', sha256: '', launch: '', check: [], menu: false }
+  starport: { name: 'Star Project (GTA VI port)', desc: 'Встроен в лаунчер — ничего не нужно скачивать или настраивать', dir: '', file: '', url: '', altUrl: '', sha256: '', launch: null, check: [], menu: false, bundle: true, win: 'starproject.exe' }
 };
-let activePort = 'victory';
-const portOf = () => PORTS[activePort] || PORTS.victory;
+let activePort = 'starport';
+const portOf = () => PORTS[activePort] || PORTS.starport;
 const portFileOf = P => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.file);
+// Star Project уже лежит внутри установщика (resources/port-files): папку рядом с игрой не создаём.
+const bundleRoot = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'star-port');
+const bundleMain = () => path.join(bundleRoot(), 'port-main');
 const psq = s => String(s).replace(/'/g, "''");
 let portSinker = null;   // при тихой установке (по кнопке «Играть») ход установки пишется в экран запуска игры вместо плашки скачивания
 const pSend = (msg, pct, extra) => { send('port', { msg, pct, ...(extra || {}) }); if (portSinker && typeof msg === 'string') try { portSinker(msg + (pct != null ? ' · ' + Math.round(pct) + '%' : '')); } catch (e) {} };
@@ -495,10 +497,10 @@ async function getFile(url, dest, label, base, span) {       // paralel'nye segm
   try { fs.closeSync(fd); } catch {}
   return hex;
 }
-const portDirFor = (d, P) => path.join(path.dirname(d), P.dir);   // рядом с папкой игры
+const portDirFor = (d, P) => (P && P.bundle) ? bundleMain() : path.join(path.dirname(d), P.dir);   // встроенный порт — прямо в ресурсы установщика
 const portDirOf = d => portDirFor(d, portOf());
 function migratePorts(d) {   // старые установки внутри папки игры переносим на уровень выше
-  for (const P of Object.values(PORTS)) { const old = path.join(d, P.dir), neu = portDirFor(d, P); try { if (fs.existsSync(old) && !fs.existsSync(neu)) fs.renameSync(old, neu); } catch (e) {} }
+  for (const P of Object.values(PORTS)) { const old = path.join(d, P.dir), neu = portDirFor(d, P); try { if (!P.bundle && fs.existsSync(old) && !fs.existsSync(neu)) fs.renameSync(old, neu); } catch (e) {} }
 }
 // как в play-gta6-framegen.ps1: нужны game_scarlett_master.exe и shaders.rpf или MicrosoftGame.config
 const gameCheck = d => !d || !fs.existsSync(path.join(d, GAME_EXE)) ? 'В папке нет game_scarlett_master.exe'
@@ -543,6 +545,56 @@ ipcMain.handle('dir:pick', async () => {
   if (r.canceled || !r.filePaths[0]) return null;
   return findMaster(r.filePaths[0], 2) || r.filePaths[0];   // если exe найден — вернём его папку, иначе выбранную
 });
+// ===== свой (скачанный вручную) порт =====
+const CUST_SKIP = new Set(['node_modules', '.git', 'target', 'obj']);
+function findLaunchFile(dir, depth) {
+  if (!dir || !fs.existsSync(dir)) return null;
+  const pri = [/^(play|star|start|run|game)[\w .-]*\.(cmd|bat)$/i, /(starproject|port-main|victory|gta6?[a-z]?|scarlett|[\w ]*game)[\w .-]*\.exe$/i];
+  let best = null;
+  const walk = (d, lv) => {
+    if (best || !fs.existsSync(d)) return;
+    let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) {
+      if (best) break;
+      const full = path.join(d, e.name);
+      if (e.isFile()) { let s=9; for(let i=0;i<pri.length&&s===9;i++) if(pri[i].test(e.name)) s=i; if(s<9) best={exe:full,dir:d}; }
+      else if (!CUST_SKIP.has(e.name.toLowerCase()) && lv < depth) walk(full, lv+1);
+    }
+  };
+  walk(dir, 0);
+  return best;
+}
+function launchCustomPort(f, d) {
+  gsend({ phase: 'start' });
+  try { fs.writeFileSync(path.join(f.dir, 'game-dir.txt'), String(d || '') + String.fromCharCode(13, 10)); } catch (e) {}
+  const base = path.basename(f.exe).toLowerCase();
+  const env = Object.assign({}, process.env, { GAME_DIR: d || '', VICTORY_GAME_DIR: d || '' });
+  let c; try { c = require('child_process').spawn(f.exe, [], { cwd: f.dir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { return { ok: false, msg: String(e.message || e).slice(0, 120) }; }
+  const t0 = Date.now(); let seen = false, q = [], sentWait = false;
+  c.on('error', () => gsend({ phase: 'exit', error: true, hint: 'Не удалось запустить свой порт (' + base + ')' }));
+  const feed = b => { for (const l of b.toString().split(/\r?\n/)) if (l.trim()) q.push(l.slice(0, 200)); };
+  c.stdout.on('data', feed); c.stderr.on('data', feed);
+  c.on('close', code => { if (!seen && Date.now() - t0 > 4000) gsend({ phase: 'exit', error: true, hint: 'Свой порт завершился с кодом ' + (code || 0) }); });
+  const iv = setInterval(() => {
+    while (q.length) gsend({ line: q.shift() });
+    if (seen) { if (c.exitCode !== null || c.signalCode) clearInterval(iv); return; }
+    if (!sentWait && Date.now() - t0 > 25000) { sentWait = true; gsend({ line: 'Свой порт ещё запускается — подождите…' }); }
+    try { require('child_process').execFile('tasklist', ['/FO','CSV','/NH','/FI','IMAGENAME eq '+base], { windowsHide: true }, (e, out) => { if (!seen && e === null && String(out).trim()) { seen = true; gsend({ phase: 'window' }); } }); } catch (e) {}
+    if ((c.exitCode !== null || c.signalCode) && Date.now() - t0 > 4000) { clearInterval(iv); gsend({ phase: 'exit', error: true, hint: 'Свой порт закрылся сразу после запуска. Откройте «Логи».' }); }
+  }, 1000);
+  return { ok: true };
+}
+ipcMain.handle('port:custom', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: папка со своим (скачанным) портом' });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try { const o = stGet() || {}; o.custom_dir = r.filePaths[0]; stSet(o); } catch (e) {}
+  const f = findLaunchFile(r.filePaths[0], 3);
+  return { ok: true, dir: r.filePaths[0], exe: f ? path.basename(f.exe) : '' };
+});
+ipcMain.handle('port:customclear', () => { try { const o = stGet() || {}; delete o.custom_dir; stSet(o); } catch (e) {} return { ok: true }; });
+ipcMain.handle('port:customstatus', () => { let dir = ''; try { const s = stGet(); if (s && s.custom_dir) dir = String(s.custom_dir); } catch (e) {} return { ok: true, dir }; });
+
 // Автопоиск: папки лаунчера (Документы\Star) и типичные папки игр на дисках
 ipcMain.handle('game:auto', () => {
   const docs = app.getPath('documents'), out = new Set();
@@ -551,22 +603,23 @@ ipcMain.handle('game:auto', () => {
   return [...out];
 });
 // ---- порты ----
-ipcMain.handle('port:select', (_, id) => { activePort = PORTS[id] ? id : 'victory'; return activePort; });
+ipcMain.handle('port:select', (_, id) => { activePort = PORTS[id] ? id : 'starport'; return activePort; });
 ipcMain.handle('port:list', (_, d) => { if (d) migratePorts(d); return Object.entries(PORTS).map(([id, P]) => ({ id, name: P.name, desc: P.desc, menu: !!P.menu,
-  configured: !!P.launch && !!(P.url || fs.existsSync(portFileOf(P))),
-  installed: !!d && !!P.launch && (P.check.length ? P.check.every(f => fs.existsSync(path.join(portDirFor(d, P), f))) : fs.existsSync(path.join(portDirFor(d, P), P.launch))) })); });
+  configured: P.bundle || (!!P.launch && !!(P.url || fs.existsSync(portFileOf(P)))),
+  installed: P.bundle || (!!d && !!P.launch && (P.check.length ? P.check.every(f => fs.existsSync(path.join(portDirFor(d, P), f))) : fs.existsSync(path.join(portDirFor(d, P), P.launch)))) })); });
 ipcMain.handle('port:status', (_, d) => {
   const why = gameCheck(d); if (why) return { game: false, why };
   migratePorts(d);
   const P = portOf(), p = portDirOf(d), x = f => fs.existsSync(path.join(p, f));
-  return { game: true, id: activePort, dir: p, port: !!P.launch && (P.check.length ? P.check.every(x) : x(P.launch)), built: P.menu ? x('target/release/victory.exe') : true,
+  return { game: true, id: activePort, dir: p, port: P.bundle || (!!P.launch && (P.check.length ? P.check.every(x) : x(P.launch))), built: P.menu ? x('target/release/victory.exe') : true,
     dlss: x('nvidia-sdk/Streamline/bin/x64/sl.interposer.dll'), fsr: x('amd_fidelityfx_framegeneration_dx12.dll'), warm: x('.warmed') };
 });
 let portBusy = false;
 const portInstallRun = async (d) => {
   const why = gameCheck(d); if (why) return { ok: false, msg: why };
   if (portBusy) return { ok: false, msg: 'уже идёт установка' };
-  const P = portOf(); if (!P.launch) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
+  const P = portOf(); if (P.bundle) return { ok: true, msg: 'Star Project уже встроен в лаунчер' };
+  if (!P.launch) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
   portBusy = true;
   const work = path.join(path.dirname(d), '.star-port-work'), pd = portDirOf(d);   // рабочая папка на том же диске: перенос в конце мгновенный
   try {
@@ -602,8 +655,15 @@ const portInstallRun = async (d) => {
   finally { portBusy = false; try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) {} }
 };
 ipcMain.handle('port:install', portInstallRun);
+// настройки встроенного порта (options.ini) и параметры запуска, сохранённые в settings.json
+const bundleIni = n => path.join(bundleMain(), /^[A-Za-z0-9_.\-]+$/.test(String(n)) ? String(n) : 'options.ini');
+ipcMain.handle('ini:read', (_, name) => { try { const f = bundleIni(name); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); } catch (e) {} return null; });
+ipcMain.handle('ini:write', (_, name, text) => { try { fs.writeFileSync(bundleIni(name), String(text).replace(/\r\n/g, '\n')); } catch (e) {} });
+ipcMain.handle('settings:set', (_, o) => { stSet(o && typeof o === 'object' ? o : {}); return true; });
+ipcMain.handle('settings:get', () => stGet());
+
 // «Скачать порт» — кнопка под «СКАЧАТЬ» на странице загрузки. Всегда VIctory, тот же поток с прогрессом и проверкой sha256.
-ipcMain.handle('port:download', async (_, d) => { activePort = 'victory'; return portInstallRun(d); });
+ipcMain.handle('port:download', async () => ({ ok: true, msg: 'Порт Star Project уже встроен в лаунчер — ничего скачивать не нужно' }));
 // ---- запуск с экраном «Игра запускается»: вывод порта пишется в лог и показывается в лаунчере, ошибки понятны ----
 const lstamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 const lkeep = (dir, n) => { try { fs.readdirSync(dir).sort().slice(0, -n).forEach(f => fs.rmSync(path.join(dir, f), { force: true })); } catch (e) {} };
@@ -633,18 +693,27 @@ while ((Get-Date) -lt $deadline) {
   Start-Sleep -Milliseconds 600
 }
 `;
-function startFsWatcher() {
+function startFsWatcher(proc) {
   try {
     const f = path.join(app.getPath('temp'), 'star-fs-' + Date.now() + '.ps1');
-    fs.writeFileSync(f, FS_POWERSHELL);
+    fs.writeFileSync(f, proc ? FS_POWERSHELL.split('victory.exe').join(proc) : FS_POWERSHELL);
     const c = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', f], { windowsHide: true, stdio: 'ignore' });
     c.on('exit', () => { try { fs.rmSync(f, { force: true }); } catch (e) {} });
   } catch (e) {}
 }
 async function launchPort(d, mode) {
   if (gameCheck(d)) return { ok: false, msg: gameCheck(d) };
-  const P = portOf(), pd = portDirOf(d);
-  if (!P.launch || !fs.existsSync(path.join(pd, P.launch))) {
+  // свой выбранный порт: запускаем найденный в нём файл вместо штатного
+  const __cdir = (() => { try { const s = stGet(); return s && s.custom_dir ? String(s.custom_dir) : ''; } catch (e) { return ''; } })();
+  const __cf = (__cdir && fs.existsSync(__cdir)) ? findLaunchFile(__cdir, 0) : null;
+  if (__cf) return launchCustomPort(__cf, d);
+  const P = portOf();
+  const appd = process.env.APPDATA ? path.join(process.env.APPDATA, 'StarProject') : null;
+  if (P.bundle && appd && !fs.existsSync(path.join(appd, 'cache-dir.txt'))) {   // кэш шейдеров: отдельная папка без вопросов о месте хранения
+    try { fs.mkdirSync(path.join(appd, 'cache'), { recursive: true }); fs.writeFileSync(path.join(appd, 'cache-dir.txt'), path.join(appd, 'cache')); } catch (e) {}
+  }
+  const pd = P.bundle ? bundleMain() : portDirOf(d);
+  if (!P.bundle && (!P.launch || !fs.existsSync(path.join(pd, P.launch)))) {
     gsend({ phase: 'start' });   // порт не установлен: ставим тихонько в фоне — без плашки скачивания
     portSinker = m => { try { gsend({ line: '⟳ ' + m }); } catch (e) {} };
     let r;
@@ -663,21 +732,43 @@ async function launchPort(d, mode) {
     const logs = path.join(app.getPath('documents'), 'Star', 'logs'); fs.mkdirSync(logs, { recursive: true }); lkeep(logs, 9);
     const logf = path.join(logs, 'launch-' + lstamp() + '.log'), lg = fs.createWriteStream(logf);
     const isCmd = /\.(cmd|bat)$/i.test(P.launch);
-    const c = isCmd ? spawn('cmd.exe', ['/c', P.launch].concat(P.menu ? [n] : []), { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-      : spawn(path.join(pd, P.launch), [], { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    const tail = [], t0 = Date.now(); let seen = false, buf = '';
-    const feed = b => { lg.write(b); buf += b.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); for (const l of ls) { if (!l.trim()) continue; tail.push(l.slice(0, 200)); if (tail.length > 30) tail.shift(); gsend({ line: l.trim() }); } };
+    let c;
+    if (P.bundle) {
+      // встроенный порт: game-dir.txt для launch.ps1; сразу в игру — без меню Xbox/разрешений и запросов админа
+      try { fs.writeFileSync(path.join(pd, 'game-dir.txt'), d + '\r\n'); } catch (e) {}
+      const s = stGet();
+      const RES = ['3840x2160', '7680x2160', '5120x2160', '5120x1440', '3440x1440', '3840x2400', '2880x1800', '2560x1600', '2560x1440', '1920x1080', '1664x936', '1280x720'];
+      const ri = Number.isFinite(+s.res) ? +s.res : 9;   // нет настройки → 1920×1080
+      const resv = RES[Math.max(0, Math.min(ri, RES.length - 1))];   // s.res — индекс в списке (выбирается в настройках)
+      const ps = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(pd, 'bin', 'launch.ps1'), '-Resolution', resv];
+      if (String(s.xbox).toLowerCase() === 's') ps.push('-SeriesS');   // Series S вместо Series X — в настройках
+      c = spawn('powershell.exe', ps, { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    } else if (isCmd) {
+      c = spawn('cmd.exe', ['/c', P.launch].concat(P.menu ? [n] : []), { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    } else {
+      c = spawn(path.join(pd, P.launch), [], { cwd: pd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    }
+    const tail = [], t0 = Date.now(); let seen = false, buf = '', lastAct = t0; let pendLine = null, pLast = 0;
+    const feed = b => { lg.write(b); buf += b.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); for (const l of ls) { if (!l.trim()) continue; tail.push(l.slice(0, 200)); if (tail.length > 30) tail.shift(); lastAct = Date.now(); const s2 = l.trim(); pendLine = s2; if (Date.now() - pLast > 140) { pLast = Date.now(); if (pendLine) { gsend({ line: pendLine }); pendLine = null; } } } };
     c.stdout.on('data', feed); c.stderr.on('data', feed);
     if (gameWatch) clearInterval(gameWatch);
-    gameWatch = setInterval(() => {   // окно игры появилось: у victory.exe есть заголовок окна
+    const exeName = P.bundle ? (P.win || 'starproject.exe') : 'victory.exe';
+    let sentWait = false;
+    gameWatch = setInterval(() => {   // окно игры появилось: ждём его по имени процесса
       if (seen || process.platform !== 'win32') return;
-      execFile('tasklist', ['/V', '/FI', 'IMAGENAME eq victory.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, out) => {
-        if (seen || e || !out) return; const row = out.split(/\r?\n/).find(l => /^"victory\.exe"/i.test(l)); if (!row) return;
+      if (!sentWait && Date.now() - t0 > 25000) { sentWait = true; gsend({ line: 'Порт ещё запускается — подождите…' }); }
+      const dead = (c.exitCode !== null || c.signalCode);
+      if (!seen && dead && Date.now() - t0 > 4000) { clearInterval(gameWatch); gsend({ phase: 'exit', error: true, hint: 'Порт закрылся сразу после запуска. Откройте «Логи».' }); return; }
+      // защита от вечного зависания экрана запуска: порт не стартовал, вывода нет 3 минуты
+      if (!seen && Date.now() - t0 > 90000 && Date.now() - lastAct > 180000) { clearInterval(gameWatch); try { c.kill(); } catch (e) {} gsend({ phase: 'exit', error: true, hint: 'Порт не смог запуститься. Откройте «Логи» и попробуйте ещё раз.' }); return; }
+      execFile('tasklist', ['/V', '/FI', 'IMAGENAME eq ' + exeName, '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, out) => {
+        if (seen || e || !out) return; const row = out.split(/\r?\n/).find(l => l.indexOf('"' + exeName + '"') === 0); if (!row) return;
         const cols = row.match(/"([^"]*)"/g) || [], title = (cols[cols.length - 1] || '').replace(/"/g, '');
         if (title && title !== 'N/A') { seen = true; gsend({ phase: 'window' }); }
       });
     }, 900);
-    if (P.fs && process.platform === 'win32') startFsWatcher();   // окно игры → на весь экран
+    const fsOn = P.bundle ? stGet().fullscreen !== false : true;   // «во весь экран» можно выключить в настройках GTA
+    if (P.fs && process.platform === 'win32' && fsOn) startFsWatcher(P.bundle ? (P.win || 'starproject.exe') : undefined);   // окно игры → на весь экран
     c.on('error', e => { clearInterval(gameWatch); gsend({ phase: 'exit', error: true, hint: 'Не удалось запустить файл порта: ' + e.message, tail: tail.slice(-12) }); });
     c.on('close', code => {
       clearInterval(gameWatch); lg.end();
@@ -692,12 +783,14 @@ async function launchPort(d, mode) {
 }
 ipcMain.handle('port:run', (_, d, mode) => launchPort(d, mode));
 ipcMain.handle('port:restart', async (_, d, mode) => {   // «Сохранить и перезапустить игру»
-  await new Promise(r => execFile('taskkill', ['/IM', 'victory.exe', '/F'], { windowsHide: true }, () => r()));
+  const tname = portOf().bundle ? (portOf().win || 'starproject.exe') : 'victory.exe';
+  await new Promise(r => execFile('taskkill', ['/IM', tname, '/F'], { windowsHide: true }, () => r()));
   await nap(1200); return launchPort(d, mode);
 });
 ipcMain.on('launch:logs', () => { const l = path.join(app.getPath('documents'), 'Star', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
 // Прогрузка шейдеров: victory.exe warm (список шейдеров пишется во время игры).
 ipcMain.handle('port:warm', (_, d, nv) => new Promise(res => {
+  if (portOf() && portOf().bundle) return res({ ok: true });
   const pd = portDirOf(d), exe = path.join(pd, 'target', 'release', 'victory.exe');
   if (gameCheck(d) || !fs.existsSync(exe)) return res({ ok: false, msg: 'нет target\\release\\victory.exe: сначала запустите игру один раз' });
   const env = { ...process.env, VICTORY_GAME_DIR: d }; if (nv) env.VICTORY_HOST_WAVE = '32';
@@ -710,7 +803,7 @@ ipcMain.handle('port:fsr', (_, d) => {
   const pd = portDirOf(d); if (!fs.existsSync(path.join(pd, 'Get-AMD-FSR.cmd'))) return false;
   try { spawn('cmd.exe', ['/c', `start "FSR 3" /D "${pd}" cmd /c Get-AMD-FSR.cmd`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { return false; }
 });
-ipcMain.on('port:logs', () => { const l = path.join(process.env.LOCALAPPDATA || '', 'victory', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
+ipcMain.on('port:logs', () => { const l = path.join(app.getPath('documents'), 'Star', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
 // ---- сохранения игры: экспорт в папку StarSaves рядом с игрой и импорт оттуда (как пункты F1-меню) ----
 const dataDir = () => process.env.VICTORY_DATA_DIR || (process.env.VICTORY_HOME ? path.join(process.env.VICTORY_HOME, 'data') : path.join(process.env.LOCALAPPDATA || '', 'victory', 'data'));
 const savesDir = d => path.join(path.dirname(d), 'StarSaves'), stampS = () => new Date().toISOString().replace(/[:.]/g, '-');
@@ -757,7 +850,9 @@ const BIND_DEFAULT = ['# Edit while the game is closed, or save for your next la
   'LB = Tab', 'RB = Q', 'LS = Ctrl', 'RS = Mouse3', 'Menu = Esc', 'View = V', 'DpadUp = Up', 'DpadDown = Down', 'DpadLeft = Left', 'DpadRight = Right'].join('\r\n') + '\r\n';
 // Где порт читает bindings.ini, в присланных файлах не указано: ищем рядом с портом и в %LOCALAPPDATA%\victory, иначе создаём там.
 function bindFile(d) {
+  if (portOf() && portOf().bundle) { const b = typeof bundleMain === 'function' ? bundleMain() : ''; return path.join(b || '', 'bin', 'bindings.ini'); }
   const la = process.env.LOCALAPPDATA || '', pd = portDirOf(d);
+  if (portOf().bundle) return path.join(pd, 'bin', 'bindings.ini');   // встроенный порт читает бинды из binindings.ini
   const c = [stGet().bindFile, path.join(pd, 'bindings.ini'), path.join(pd, 'target', 'release', 'bindings.ini'), path.join(la, 'victory', 'bindings.ini'), path.join(d, 'bindings.ini')].filter(Boolean);
   return c.find(f => fs.existsSync(f)) || path.join(la, 'victory', 'bindings.ini');
 }
