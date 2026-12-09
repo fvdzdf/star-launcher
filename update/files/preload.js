@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('api', {
   gameCheck: d => ipcRenderer.invoke('game:check', d),
   nearStatus: () => ipcRenderer.invoke('port:nearStatus'),
   nearInstall: d => ipcRenderer.invoke('port:nearInstall', d),
+  onNearProg: cb => ipcRenderer.on('near-prog', (_, m) => { try { cb(m); } catch (e) {} }),
+  offNearProg: () => { try { ipcRenderer.removeAllListeners('near-prog'); } catch (e) {} },
   gameAuto: () => ipcRenderer.invoke('game:auto'),
   portSelect: id => ipcRenderer.invoke('port:select', id),
   portList: d => ipcRenderer.invoke('port:list', d),

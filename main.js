@@ -669,8 +669,37 @@ ipcMain.handle('settings:set', (_, o) => { stSet(o && typeof o === 'object' ? o 
 ipcMain.handle('settings:get', () => stGet());
 // Установка Star Port рядом с игрой: копируем встроенный порт в папку «StarPort» внутри выбранной директории.
 // Установка Star Port рядом с игрой: статус установки для плашки при запуске
+// Копия идёт потоком по кусочкам с процентами — синхронный fs.cpSync подвешивал окно на копировании нескольких гигабайт.
+function starCopyWalk(src, dst, list) {
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const p = path.join(src, e.name), rel = path.join(dst, e.name);
+    if (e.isDirectory()) starCopyWalk(p, rel, list); else list.push({ from: p, to: rel });
+  }
+}
+async function starStreamCopy(src, dst, onPct) {
+  const list = []; starCopyWalk(src, dst, list);
+  let total = 0; for (const f of list) { try { total += fs.statSync(f.from).size; } catch (e) {} }
+  let done = 0; const CH = 8 * 1024 * 1024;
+  for (const f of list) {
+    if (f.from === f.to || !fs.existsSync(f.from)) continue;
+    await new Promise((ok, no) => {
+      try { fs.mkdirSync(path.dirname(f.to), { recursive: true }); } catch (e) { return no(e); }
+      const rs = fs.createReadStream(f.from, { highWaterMark: CH }), ws = fs.createWriteStream(f.to);
+      let fin = false;
+      const bump = n => { done += n; try { onPct(Math.max(0, Math.min(99.4, total ? (done / total) * 100 : 0))); } catch (e) {} };
+      rs.on('data', c => bump(c.length));
+      rs.on('error', e => { if (!fin) { fin = true; try { ws.close(); } catch (_) {} no(e); } });
+      ws.on('finish', () => { if (!fin) { fin = true; ok(); } });
+      ws.on('error', e => { if (!fin) { fin = true; try { rs.destroy(); } catch (_) {} no(e); } });
+      rs.pipe(ws);
+    });
+  }
+}
+let nearBusy = false;
 ipcMain.handle('port:nearStatus', () => ({ ok: true, installed: !!nearDir(), dir: nearDir() }));
-ipcMain.handle('port:nearInstall', (_, d) => {
+// Установка Star Port рядом с игрой: статус установки для плашки при запуске
+// Копия идёт потоком по кусочкам с процентами — синхронный fs.cpSync подвешивал окно на копировании нескольких гигабайт.
+ipcMain.handle('port:nearInstall', async (_, d) => {
   try {
     if (!d || !fs.existsSync(d)) return { ok: false, msg: 'папка не существует' };
     const g = resolveGameDir(d);
@@ -679,12 +708,18 @@ ipcMain.handle('port:nearInstall', (_, d) => {
     // даже если пользователь выбрал саму папку Game, ставим в её родителя
     const dest = path.join(path.dirname(g), 'StarPort');
     if (nearValid(dest)) { try { fs.writeFileSync(path.join(dest, 'game-dir.txt'), g + '\r\n'); } catch (e) {} stSet({ near_dir: dest }); return { ok: true, msg: 'Star Port уже установлен рядом с игрой' }; }
-    try { if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true }); } catch (e) {}
-    fs.cpSync(bundleMain(), dest, { recursive: true, errorOnExist: false, verbatim: false });
-    try { fs.writeFileSync(path.join(dest, 'game-dir.txt'), g + '\r\n'); } catch (e) {}
-    stSet({ near_dir: dest });
-    return { ok: true, msg: 'Star Port скопирован рядом с игрой' };
-  } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; }
+    if (nearBusy) return { ok: false, msg: 'Копирование Star Port уже идёт — подождите немного и попробуйте ещё раз.' };
+    const src = bundleMain();
+    if (!fs.existsSync(src)) return { ok: false, msg: 'Файлы Star Port не найдены внутри лаунчера — обновите лаунчер или переустановите его.' };
+    nearBusy = true;
+    try {
+      try { if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true }); } catch (e) {}
+      await starStreamCopy(src, dest, m => send('near-prog', { msg: 'Копирование Star Port', pct: m }));
+      try { fs.writeFileSync(path.join(dest, 'game-dir.txt'), g + '\r\n'); } catch (e) {}
+      stSet({ near_dir: dest });
+      return { ok: true, msg: 'Star Port скопирован рядом с игрой' };
+    } finally { nearBusy = false; }
+  } catch (e) { return { ok: false, msg: String((e && e.message) || e).slice(0, 220) }; }
 });
 
 // «Скачать порт» — кнопка под «СКАЧАТЬ» на странице загрузки. Всегда VIctory, тот же поток с прогрессом и проверкой sha256.

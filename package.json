@@ -1,6 +1,6 @@
 {
   "name": "star-launcher",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Star RP Launcher",
   "main": "bootstrap.js",
   "scripts": {

@@ -433,6 +433,7 @@ const SET=[
 ];
 const BL={MoveUp:['Вперёд','Move up'],MoveDown:['Назад','Move down'],MoveLeft:['Влево','Move left'],MoveRight:['Вправо','Move right'],RT:['RT (огонь)','RT (fire)'],LT:['LT (прицел)','LT (aim)'],A:['A','A'],B:['B','B'],X:['X','X'],Y:['Y','Y'],LB:['LB','LB'],RB:['RB','RB'],LS:['LS (бег)','LS (sprint)'],RS:['RS','RS'],Menu:['Меню','Menu'],View:['Вид','View'],DpadUp:['Крестовина вверх','D-pad up'],DpadDown:['Крестовина вниз','D-pad down'],DpadLeft:['Крестовина влево','D-pad left'],DpadRight:['Крестовина вправо','D-pad right']};
 const curP=()=>PL.find(p=>p.id===PID)||{};
+let NEAR=null;
 const hasMenu=()=>!!curP().menu;
 function portReady(){return !!(PS.game&&PS.port)}
 function isNv(){const g=[].concat(gInfo&&gInfo.gpu||[]);return !g.length||g.some(x=>/NVIDIA|GeForce|RTX/i.test(x.n||''))}
@@ -455,6 +456,7 @@ async function pStat(){
  if(!window.api){gRender();return}
  await window.api.portSelect(PID);
  PS=PD?await window.api.portStatus(PD):{};PL=PS.game?await window.api.portList(PD):[];
+ try{NEAR=window.api.nearStatus?await window.api.nearStatus():null}catch(e){}
  if(PS.game&&!portReady())PCH=true;
  if(portReady())await cfgLoad();else CFG={};
  gRender()}
@@ -481,7 +483,7 @@ async function optGo(){if(!portReady())return;OPT=2;gRender();if(hasMenu()){awai
 function portPlay(){if(!portReady())return;mdl(`<h3>${t('x_pm')}</h3>`+[1,2,3,4,5,6].map(i=>`<button class="btn${i>1?' g':''}" onclick="portGo(${i})">${t('x_m'+i)}</button>`).join('')+`<button class="btn g" onclick="portGo(0)">${t('x_m0')}</button><small class="hint">${t('x_hags')}</small><button class="lnk" onclick="mdlClose()">${t('pcan')}</button>`)}
 async function portGo(i){mdlClose();i=+i;if(i&&hasMenu()){LS('pmode',i);await cfgSet(modeVals(MODES[i]))}else if(gcfg.auto&&hasMenu())await gDetect(true);
 if(hasMenu()&&PS.built&&!PS.warm){WARMHOTP=1;go('gta');toast(Q('Предзагрузка шейдеров обязательна: сначала прогрузите шейдеры в «Настройки GTA»','Shader preload is required: preload shaders in GTA settings first'));return}
- await lvRun(()=>{window.api.cfgSet(modeVals(MODES[i]||MODES[1]));window.api.portWarm(PD,(MODES[i]||MODES[1]).f>0).catch(()=>{});return window.api.portRun(PD,i||LS('pmode')||1)})}
+ await lvRun(async()=>{try{if(window.api&&typeof window.api.cfgSet==='function')await window.api.cfgSet(modeVals(MODES[i]||MODES[1]));else await cfgSet(modeVals(MODES[i]||MODES[1]))}catch(e){};window.api.portWarm(PD,(MODES[i]||MODES[1]).f>0).catch(()=>{});return window.api.portRun(PD,i||LS('pmode')||1)})}
 async function playStory(){if(portReady())return portGo(+LS('pmode')||1);await bundledPlay()}
 async function aRestart(){await lvRun(()=>window.api.portRestart(PD,LS('pmode')||1))}
 function aSaveNext(){toast(Q('Сохранено: применится при следующем запуске','Saved: applies at the next start'))}
@@ -516,7 +518,8 @@ function secGame(){
  return `<div class="sec">${Q('Игра','Game')}</div>
  <div class="row"><div><span>${Q('Папка, где лежит папка с игрой','Folder that contains the game folder')}</span><small>${escH(GPAR)||Q('не выбрана','not chosen')}</small></div><div style="display:flex;gap:8px"><button class="btn g sm" onclick="gPickParent()">${Q('Выбрать папку','Choose folder')}</button><button class="btn g sm" onclick="gFind('',true)">${Q('Найти сам','Auto-find')}</button><button class="btn g sm" onclick="gPickGame()">${Q('Указать папку вручную','Choose folder manually')}</button></div></div>
  <div class="how"><b>${Q('Как выбрать:','How to choose:')}</b> ${Q('выберите папку, внутри которой находится папка с игрой, а не саму папку игры. Например, если игра лежит в D:\\Games\\GTA6, выберите D:\\Games. Лаунчер найдёт игру сам. Если вы скачивали игру через этот лаунчер, нажмите «Найти сам».','pick the folder that contains the game folder, not the game folder itself. For example, if the game is in D:\\Games\\GTA6, pick D:\\Games. The launcher finds the game itself. If you downloaded the game with this launcher, press Auto-find.')}</div>${many}
- <div class="row"><div><span>${Q('Найденная игра','Detected game')}</span><small>${PS.game?escH(PD):escH(PS.why||Q('не найдена','not found'))}</small></div><b style="color:${PS.game?'#6ff0a8':'#ff8a78'}">${PS.game?'✓':'—'}</b></div>`}
+ <div class="row"><div><span>${Q('Найденная игра','Detected game')}</span><small>${PS.game?escH(PD):escH(PS.why||Q('не найдена','not found'))}</small></div><b style="color:${PS.game?'#6ff0a8':'#ff8a78'}">${PS.game?'✓':'—'}</b></div>
+ <div class="row"><div><span>${Q('Папка Star Port рядом с игрой','Star Port folder next to the game')}</span><small id="nrs">${NEAR&&NEAR.dir?escH(NEAR.dir):Q('не установлена','not installed')}</small></div><div style="display:flex;gap:8px"><button class="btn g sm" onclick="nearPickManual()">${Q('Указать папку','Choose folder')}</button></div></div>`}
 function secPort(){if(!PS.game)return '';const ok=b=>b?'✓':'—',cp=curP();
  const cards=PL.map(pc=>{const dis=!pc.configured||PBUSY,st=pc.installed?'✓ '+Q('установлен','installed'):(pc.configured?Q('готов к установке','ready to install'):Q('не настроен (нет файла порта)','not configured (no port file)'));
   return `<div class="pcard"><b>${escH(pc.name)}</b><small>${escH(pc.desc)}</small><div class="pst">${st}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${pc.installed&&pc.id!==PID?`<button class="btn sm" onclick="pUse('${pc.id}')">${Q('Использовать','Use')}</button>`:''}<button class="btn${pc.installed?' g':''} sm"${dis?' disabled':''} onclick="pInstall('${pc.id}')">${pc.installed?Q('Переустановить','Reinstall'):Q('Установить','Install')}</button></div></div>`}).join('');
@@ -1074,6 +1077,7 @@ async function bundledPlay(){
   if(!pd){ try{ var r=await window.api.dirPick(); pd=(typeof r==='string'&&r)?r:(r&&typeof r==='object')?(r.path||r.fullPath)||'':''; }catch(e){} if(pd) LS('gamedir',pd); }
   if(!pd){ toast('Сначала выберите папку с игрой'); return; }
   PD=pd;
+  try{ var ns=await window.api.nearStatus(); if(ns&&!ns.installed){ await nearAsk(function(d2){ if(d2)PD=d2; }); } }catch(e){}
   window.PDOPEN=true;         // прогресс установки/компиляции виден в оверлее запуска
   try{ await lvRun(async function(){
     try{ return await window.api.launchPort(pd,1); }catch(e){ return {ok:false,msg:String(e&&e.message||e).slice(0,200)}; }
@@ -1228,5 +1232,49 @@ async function cClear() { if (!window.api || !window.api.portCustomClear) return
     }catch(e){ pick.disabled=false; pick.textContent='Установить Star Port'; err.style.display='block'; err.textContent=String((e&&e.message)||e); }
   });
 } catch(e){} })();
+</script>
+
+<script>
+// Диалог установки Star Port рядом с игрой: выбор папки и потоковое копирование с процентами
+function nearBuildBox(){
+  var ov=document.createElement('div');ov.id='nrd';
+  ov.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(4,6,22,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='width:min(560px,94vw);background:linear-gradient(140deg,rgba(16,22,58,.97),rgba(9,13,38,.97));border:1px solid rgba(96,130,255,.3);border-radius:16px;padding:26px 28px;box-shadow:0 14px 48px rgba(0,0,0,.6)';
+  box.innerHTML=
+    '<div style="font-size:19px;font-weight:700;color:#eaf2ff">Установка Star Port</div>'
+    +'<div style="margin-top:8px;font-size:14px;line-height:1.5;color:#b9c6ee">Star Port ещё не лежит рядом с папкой игры. Выберите папку, в которой находится папка <b>Game</b> — лаунчер скопирует StarPort туда.</div>'
+    +'<div id="nrerr" style="display:none;margin-top:12px;font-size:13px;color:#ff9a8e"></div>'
+    +'<div style="margin-top:14px"><div style="height:7px;border-radius:6px;background:rgba(120,150,255,.16);overflow:hidden"><div id="nrbar" style="height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#4f8cff,#7dfcd8);transition:width .3s"></div></div><div id="nrtxt" style="margin-top:6px;font-size:12px;color:#8fa2d8">Ожидание…</div></div>'
+    +'<div style="display:flex;gap:10px;margin-top:18px"><button id="nrpick" class="btn g sm" style="flex:1">Выбрать папку</button><button id="nrskip" class="btn ghost sm">Пропустить</button></div>';
+  ov.appendChild(box);document.body.appendChild(ov);return ov;
+}
+function nearAsk(onDone){
+  return new Promise(function(res){
+    var ov=nearBuildBox();
+    var bar=ov.querySelector('#nrbar'),tx=ov.querySelector('#nrtxt'),err=ov.querySelector('#nrerr'),pick=ov.querySelector('#nrpick'),skip=ov.querySelector('#nrskip');
+    var prog=m=>{try{var p=(m&&typeof m.pct==='number')?Math.max(0,Math.min(99,m.pct)):0;bar.style.width=p+'%';tx.textContent=(m&&m.msg)?String(m.msg):'Копирование…'}catch(e){}};
+    var reset=function(){err.style.display='none';err.textContent='';bar.style.width='0%';tx.textContent='Ожидание…';pick.disabled=false;pick.textContent='Выбрать папку'};
+    var closeFn=function(){try{window.api&&window.api.offNearProg&&window.api.offNearProg()}catch(e){}if(ov&&ov.parentNode)ov.parentNode.removeChild(ov)};
+    pick.onclick=async function(){
+      reset();pick.disabled=true;pick.textContent='…';tx.textContent='Выбираем папку…';
+      var r=await window.api.dirPick();if(!r){reset();return}
+      var d=typeof r==='string'?r:((r&&r.path)||(r&&r.paths&&r.paths[0]))||'';
+      if(!d){reset();return}
+      tx.textContent='Проверяем папку…';
+      try{var c=await window.api.gameCheck(d);if(c&&typeof c==='object'&&!c.ok){err.style.display='block';err.textContent=c.msg||'Это не папка игры';reset();return}}catch(e){}
+      tx.textContent='Копируем Star Port… 0%';
+      try{window.api.onNearProg(prog)}catch(e){}
+      var nr=await window.api.nearInstall(d);
+      try{window.api.offNearProg()}catch(e){}
+      if(nr&&nr.ok){bar.style.width='100%';tx.textContent='Готово';toast('Star Port установлен рядом с игрой');if(onDone)onDone(d);closeFn();res(true)}
+      else{err.style.display='block';err.textContent=(nr&&nr.msg)||'Не удалось скопировать Star Port';reset();res(false)}
+    };
+    skip.onclick=function(){closeFn();res(false)};
+  });
+}
+function nearPickManual(){
+  nearAsk(function(d){if(d){try{LS('gamedir',d)}catch(e){}}}).then(function(){setTimeout(function(){try{pStat()}catch(e){}},150)});
+}
 </script>
 </body></html>

@@ -1,21 +1,21 @@
 {
- "version": "1.2.2",
- "notes": "Исправлено: Star Port ставится рядом с папкой Game (не внутрь неё); окно запуска больше не зависает при ошибке; поиск папки игры учитывает подпапки",
+ "version": "1.2.3",
+ "notes": "Исправлено: Star Port копируется рядом с игрой без зависания окна и с прогрессом; если порт не установлен, при запуске предлагается выбрать папку игры; в настройках GTA добавлена установка/выбор папки Star Port",
  "files": [
   {
    "p": "index.html",
-   "sha": "aae0e1ab7a7193d6da5f129eba4edd698d19ef9015a3e31cb92ba73f5dd51379",
-   "size": 736030
+   "sha": "f7e2739c63d1f5b2cb7ed0b2eec2de85b6d4fe9bea9e620b51e72028ca099e3c",
+   "size": 740773
   },
   {
    "p": "main.js",
-   "sha": "11fdeda727b3d4ef2b0276deb91571dec5b8c89ffaa34cd101866cf718b3b4da",
-   "size": 76225
+   "sha": "64160dc6654ecd87feafe6c6a03da5295cb94ecf7591f2df65ece3bee54819c7",
+   "size": 78704
   },
   {
    "p": "preload.js",
-   "sha": "3989828a85951f62426a90ee7c043e7457dfdc39a7f1a9f9906258a2a15d6fd2",
-   "size": 3297
+   "sha": "c4393ed56ea4953cc84984d1269e74f1b75e6feeb35ec2804d568c088e704fd2",
+   "size": 3483
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "1e33a15430b349de4d336493031babbc2728101beac629319cd319b9066264c0",
+   "sha": "6752cea788aba4230b054a6bef39be6d6bc8f806f28763eff8ced8b28b917fa2",
    "size": 19
   },
   {
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "UroGQnwYXWUI/1sPawVa5PIXq9hFy/0kzIfM761jsFsMmNZSStO6RVlDHUw1x65Tsnc4tDZ9KlZGAzukSchlBw=="
+ "sig": "1w9B4YPFBSQidlbufRewxpKV0wCnGFTTwveV+oJmUp0B4PaeM5+pkUbEj9HEgVtg9vcHO56Fh4eZL+wiq1tqBg=="
 }
