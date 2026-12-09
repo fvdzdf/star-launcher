@@ -1,6 +1,6 @@
 {
   "name": "star-launcher",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "description": "Star RP Launcher",
   "main": "bootstrap.js",
   "scripts": {
@@ -25,13 +25,16 @@
       "!dist/**",
       "!tools/**",
       "!update-out/**",
-      "!update-private.pem"
+      "!update-private.pem",
+      "!build-tools/**",
+      "!build/installer.nsh"
     ],
     "win": {
       "target": "nsis",
       "icon": "build/icon.ico"
     },
     "nsis": {
+      "include": "build/installer.nsh",
       "oneClick": false,
       "perMachine": true,
       "allowElevation": true,
@@ -53,6 +56,10 @@
       "assets/**"
     ],
     "extraResources": [
+      {
+        "from": "build-tools",
+        "to": "rcedit"
+      },
       {
         "from": "port-files",
         "to": "port-files",

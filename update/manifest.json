@@ -1,21 +1,21 @@
 {
- "version": "1.1.2",
- "notes": "Внизу лаунчера виден реальный номер версии; после обновления сразу видно, что версия изменилась (раньше было зашито)",
+ "version": "1.2.2",
+ "notes": "Исправлено: Star Port ставится рядом с папкой Game (не внутрь неё); окно запуска больше не зависает при ошибке; поиск папки игры учитывает подпапки",
  "files": [
   {
    "p": "index.html",
-   "sha": "069d9712694334d45f7ac581726485973da7adaf12f03a637305029e481227e3",
-   "size": 711792
+   "sha": "aae0e1ab7a7193d6da5f129eba4edd698d19ef9015a3e31cb92ba73f5dd51379",
+   "size": 736030
   },
   {
    "p": "main.js",
-   "sha": "57260dc41384a9fc900ef8a8d1b01291ea217474dc9338cd8dfbccea04749c62",
-   "size": 63534
+   "sha": "11fdeda727b3d4ef2b0276deb91571dec5b8c89ffaa34cd101866cf718b3b4da",
+   "size": 76225
   },
   {
    "p": "preload.js",
-   "sha": "4e52f624aa145a763cabc52e7ff76f912fb15300175a3fe84254ef270d3ebec0",
-   "size": 2630
+   "sha": "3989828a85951f62426a90ee7c043e7457dfdc39a7f1a9f9906258a2a15d6fd2",
+   "size": 3297
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "5b78018fd2517daed89b9a41a26da147bd35dc1f7df215bc5e1c6cbc2477f079",
+   "sha": "1e33a15430b349de4d336493031babbc2728101beac629319cd319b9066264c0",
    "size": 19
   },
   {
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "R07GTzopoWmtF6jRWAkgozSDhbQ+6mJulhD0zK5uWDP0bqG8LgDyhPMPQDCb/VVvgKogYPe5c7GdijYOx7jyDg=="
+ "sig": "UroGQnwYXWUI/1sPawVa5PIXq9hFy/0kzIfM761jsFsMmNZSStO6RVlDHUw1x65Tsnc4tDZ9KlZGAzukSchlBw=="
 }

@@ -66,7 +66,6 @@ async function runUpdate() {
   catch (e) { send({ error: String(e.message || e).slice(0, 200) }); await nap(2800); w.destroy(); return false; }
 }
 
-
 // ====== НАСТРОЙКИ ПРОЕКТА ======
 const DISCORD_CLIENT_ID = '1561337480328904829';           // discord.com/developers/applications
 const DISCORD_PORT = 53682; // порт для возврата из браузера (адрес ниже нужно добавить в Redirects приложения Discord)
@@ -147,6 +146,10 @@ ipcMain.handle('play', (_, exePath, args) => {
 // Файл игры кладётся в папку game-files (имя ниже). Для раздачи игрокам выложите его на хостинг
 // и укажите ссылку в DOWNLOAD_URL — тогда лаунчер будет скачивать по сети.
 const fs = require('fs'), https = require('https'), http = require('http');
+// Находим папку игры в выбранной директории или в подпапке Game/
+function resolveGameDir(root, depth) { if (depth === undefined) depth = 1; try { if (!root || !fs.existsSync(root)) return null; if (fs.existsSync(path.join(root, GAME_EXE))) return root; const ents = fs.readdirSync(root, { withFileTypes: true }); for (const e of ents) { if (e.isDirectory() && /^(Game|game)$/i.test(e.name)) { const r = resolveGameDir(path.join(root, e.name), depth - 1); if (r) return r; } } for (const e of ents) { if (!e.isDirectory() || /^(Game|game|System|data|bin|cache|logs|StarPort)$/i.test(e.name)) continue; const r = resolveGameDir(path.join(root, e.name), depth - 1); if (r) return r; } return null; } catch (e) { return null; } }
+function nearValid(d) { try { return !!(d && fs.existsSync(path.join(String(d), 'bin', 'launch.ps1'))); } catch (e) { return false; } }
+const nearDir = () => { const s = stGet(); const d = s ? String(s.near_dir || '') : ''; return nearValid(d) ? d : ''; };
 const GAME_FILE = 'gta6-client.zip';
 const DOWNLOAD_URL = '';
 let dl = null;
@@ -320,7 +323,6 @@ async function ensureRuntimes() {
   } catch (e) {}
 }
 
-
 // ====== ПОРТЫ (VIctory / GTAC / Portheon): ставятся РЯДОМ с папкой игры, не внутрь неё ======
 // Каждый порт: архив port-files/<file> (кладётся внутрь лаунчера) ИЛИ ссылка url на ваш хостинг. sha256 необязателен (нижний регистр).
 // launch: файл запуска внутри порта (.cmd/.bat/.exe). check: файлы, по которым узнаём, что порт установлен. menu: порт читает victory-settings.txt (F1-меню VIctory).
@@ -337,7 +339,7 @@ const portOf = () => PORTS[activePort] || PORTS.starport;
 const portFileOf = P => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.file);
 // Star Project уже лежит внутри установщика (resources/port-files): папку рядом с игрой не создаём.
 const bundleRoot = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'star-port');
-const bundleMain = () => path.join(bundleRoot(), 'port-main');
+const bundleMain = () => { const n = nearDir(); if (n) return n; return path.join(bundleRoot(), 'port-main'); };
 const psq = s => String(s).replace(/'/g, "''");
 let portSinker = null;   // при тихой установке (по кнопке «Играть») ход установки пишется в экран запуска игры вместо плашки скачивания
 const pSend = (msg, pct, extra) => { send('port', { msg, pct, ...(extra || {}) }); if (portSinker && typeof msg === 'string') try { portSinker(msg + (pct != null ? ' · ' + Math.round(pct) + '%' : '')); } catch (e) {} };
@@ -461,7 +463,6 @@ async function getFileGDrive(url, dest, label, base, span) {
   return shaOf(dest);
 }
 
-
 async function getFileSlow(url, dest, label, base, span) {   // rezerv: odnopotok
   const r = await httpGet(url, { 'User-Agent': 'StarLauncher' }, 0); if (!r.r.ok) throw new Error('HTTP ' + r.r.status);
   const out = fs.createWriteStream(dest); let got = 0;
@@ -526,6 +527,8 @@ function scanGames(root, depth) {
   walk(root, depth); return out;
 }
 ipcMain.handle('game:scan', (_, parent) => parent ? scanGames(parent, 3) : []);
+// проверка «это папка с игрой» для первого запуска (вопрос про папку перед входом)
+ipcMain.handle('game:check', (_, d0) => { try { const d = resolveGameDir(d0) || d0; const e = gameCheck(d); return e ? { ok: false, msg: e } : { ok: true }; } catch (e) { return { ok: false, msg: 'Не удалось проверить эту папку' }; } });
 // ручное указание папки с игрой: ищем game_scarlett_master.exe в самой папке или на один уровень вглубь
 function findMaster(root, depth) {
   if (!root || !fs.existsSync(root)) return null;
@@ -541,9 +544,11 @@ function findMaster(root, depth) {
   return found;
 }
 ipcMain.handle('dir:pick', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: папка с игрой (нужен game_scarlett_master.exe)' });
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Star: выберите папку, рядом с которой лежит папка Game' });
   if (r.canceled || !r.filePaths[0]) return null;
-  return findMaster(r.filePaths[0], 2) || r.filePaths[0];   // если exe найден — вернём его папку, иначе выбранную
+  // всегда возвращаем ровно выбранную папку: Star Port ставится РЯДОМ с ней, а не внутрь игры.
+  // Спуск в подпапки Game/ делают обработчики port:* и game:check сами
+  return r.filePaths[0];
 });
 // ===== свой (скачанный вручную) порт =====
 const CUST_SKIP = new Set(['node_modules', '.git', 'target', 'obj']);
@@ -607,7 +612,8 @@ ipcMain.handle('port:select', (_, id) => { activePort = PORTS[id] ? id : 'starpo
 ipcMain.handle('port:list', (_, d) => { if (d) migratePorts(d); return Object.entries(PORTS).map(([id, P]) => ({ id, name: P.name, desc: P.desc, menu: !!P.menu,
   configured: P.bundle || (!!P.launch && !!(P.url || fs.existsSync(portFileOf(P)))),
   installed: P.bundle || (!!d && !!P.launch && (P.check.length ? P.check.every(f => fs.existsSync(path.join(portDirFor(d, P), f))) : fs.existsSync(path.join(portDirFor(d, P), P.launch)))) })); });
-ipcMain.handle('port:status', (_, d) => {
+ipcMain.handle('port:status', (_, d0) => {
+  const d = resolveGameDir(d0) || d0;
   const why = gameCheck(d); if (why) return { game: false, why };
   migratePorts(d);
   const P = portOf(), p = portDirOf(d), x = f => fs.existsSync(path.join(p, f));
@@ -648,7 +654,7 @@ const portInstallRun = async (d) => {
       try { if (fs.existsSync(path.join(pd, keep)) && !fs.existsSync(path.join(root, keep))) fs.renameSync(path.join(pd, keep), path.join(root, keep)); } catch (e) {}
     fs.rmSync(pd, { recursive: true, force: true });
     try { fs.renameSync(root, pd); } catch (e) { fs.cpSync(root, pd, { recursive: true }); }
-    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), d + '\r\n');
+    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), gd + '\r\n');
     for (const f of P.check) if (!fs.existsSync(path.join(pd, f))) throw new Error('в архиве нет ' + f);
     pSend('Готово', 100); return { ok: true };
   } catch (e) { return { ok: false, msg: String(e.message || e).slice(0, 220) }; }
@@ -661,6 +667,25 @@ ipcMain.handle('ini:read', (_, name) => { try { const f = bundleIni(name); if (f
 ipcMain.handle('ini:write', (_, name, text) => { try { fs.writeFileSync(bundleIni(name), String(text).replace(/\r\n/g, '\n')); } catch (e) {} });
 ipcMain.handle('settings:set', (_, o) => { stSet(o && typeof o === 'object' ? o : {}); return true; });
 ipcMain.handle('settings:get', () => stGet());
+// Установка Star Port рядом с игрой: копируем встроенный порт в папку «StarPort» внутри выбранной директории.
+// Установка Star Port рядом с игрой: статус установки для плашки при запуске
+ipcMain.handle('port:nearStatus', () => ({ ok: true, installed: !!nearDir(), dir: nearDir() }));
+ipcMain.handle('port:nearInstall', (_, d) => {
+  try {
+    if (!d || !fs.existsSync(d)) return { ok: false, msg: 'папка не существует' };
+    const g = resolveGameDir(d);
+    if (!g) return { ok: false, msg: 'в этой папке нет папки с game_scarlett_master.exe — укажите папку, рядом с которой (или содержащую) лежит папка Game' };
+    // Star Port всегда кладём РЯДОМ с папкой игры, а не внутрь неё:
+    // даже если пользователь выбрал саму папку Game, ставим в её родителя
+    const dest = path.join(path.dirname(g), 'StarPort');
+    if (nearValid(dest)) { try { fs.writeFileSync(path.join(dest, 'game-dir.txt'), g + '\r\n'); } catch (e) {} stSet({ near_dir: dest }); return { ok: true, msg: 'Star Port уже установлен рядом с игрой' }; }
+    try { if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true }); } catch (e) {}
+    fs.cpSync(bundleMain(), dest, { recursive: true, errorOnExist: false, verbatim: false });
+    try { fs.writeFileSync(path.join(dest, 'game-dir.txt'), g + '\r\n'); } catch (e) {}
+    stSet({ near_dir: dest });
+    return { ok: true, msg: 'Star Port скопирован рядом с игрой' };
+  } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; }
+});
 
 // «Скачать порт» — кнопка под «СКАЧАТЬ» на странице загрузки. Всегда VIctory, тот же поток с прогрессом и проверкой sha256.
 ipcMain.handle('port:download', async () => ({ ok: true, msg: 'Порт Star Project уже встроен в лаунчер — ничего скачивать не нужно' }));
@@ -702,7 +727,8 @@ function startFsWatcher(proc) {
   } catch (e) {}
 }
 async function launchPort(d, mode) {
-  if (gameCheck(d)) return { ok: false, msg: gameCheck(d) };
+  const gd = resolveGameDir(d) || d;
+  if (!fs.existsSync(path.join(gd, GAME_EXE))) return { ok: false, msg: 'в этой папке нет game_scarlett_master.exe — укажите папку, где лежит папка Game' };
   // свой выбранный порт: запускаем найденный в нём файл вместо штатного
   const __cdir = (() => { try { const s = stGet(); return s && s.custom_dir ? String(s.custom_dir) : ''; } catch (e) { return ''; } })();
   const __cf = (__cdir && fs.existsSync(__cdir)) ? findLaunchFile(__cdir, 0) : null;
@@ -727,15 +753,15 @@ async function launchPort(d, mode) {
   }
   const n = /^[1-6]$/.test(String(mode)) ? String(mode) : '1';
   try {
-    const env = { ...process.env, VICTORY_GAME_DIR: d, GAME_DIR: d };
-    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), d + '\r\n');
+    const env = { ...process.env, VICTORY_GAME_DIR: gd, GAME_DIR: gd };
+    if (P.menu) fs.writeFileSync(path.join(pd, 'game_dir.txt'), gd + '\r\n');
     const logs = path.join(app.getPath('documents'), 'Star', 'logs'); fs.mkdirSync(logs, { recursive: true }); lkeep(logs, 9);
     const logf = path.join(logs, 'launch-' + lstamp() + '.log'), lg = fs.createWriteStream(logf);
     const isCmd = /\.(cmd|bat)$/i.test(P.launch);
     let c;
     if (P.bundle) {
       // встроенный порт: game-dir.txt для launch.ps1; сразу в игру — без меню Xbox/разрешений и запросов админа
-      try { fs.writeFileSync(path.join(pd, 'game-dir.txt'), d + '\r\n'); } catch (e) {}
+      try { fs.writeFileSync(path.join(pd, 'game-dir.txt'), gd + '\r\n'); } catch (e) {}
       const s = stGet();
       const RES = ['3840x2160', '7680x2160', '5120x2160', '5120x1440', '3440x1440', '3840x2400', '2880x1800', '2560x1600', '2560x1440', '1920x1080', '1664x936', '1280x720'];
       const ri = Number.isFinite(+s.res) ? +s.res : 9;   // нет настройки → 1920×1080
@@ -781,11 +807,11 @@ async function launchPort(d, mode) {
     return { ok: true };
   } catch (e) { return { ok: false, msg: String(e.message || e) }; }
 }
-ipcMain.handle('port:run', (_, d, mode) => launchPort(d, mode));
+ipcMain.handle('port:run', async (_, d, mode) => { try { return await launchPort(d, mode); } catch (e) { return { ok: false, msg: String((e && e.message) || e).slice(0, 200) }; } });
 ipcMain.handle('port:restart', async (_, d, mode) => {   // «Сохранить и перезапустить игру»
   const tname = portOf().bundle ? (portOf().win || 'starproject.exe') : 'victory.exe';
   await new Promise(r => execFile('taskkill', ['/IM', tname, '/F'], { windowsHide: true }, () => r()));
-  await nap(1200); return launchPort(d, mode);
+  await nap(1200); try { return await launchPort(d, mode); } catch (e) { return { ok: false, msg: String((e && e.message) || e).slice(0, 200) }; }
 });
 ipcMain.on('launch:logs', () => { const l = path.join(app.getPath('documents'), 'Star', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
 // Прогрузка шейдеров: victory.exe warm (список шейдеров пишется во время игры).
@@ -906,7 +932,6 @@ ipcMain.handle('mail', async (_, body) => {
     return r.ok;
   } catch (e) { return false; }
 });
-
 
 // ===== exe game_scarlett_master.exe: auto-search / manual select / warm marker =====
 const EXE_SKIP = ['target', 'node_modules', '.git', 'System Volume Information', '$RECYCLE.BIN'];
