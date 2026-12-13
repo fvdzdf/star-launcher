@@ -553,7 +553,7 @@ async function gScheLoad(){ const pd = PD || ''; if (GSC.key === pd && GSC.keys 
   try { const s = await window.api.portSchema(pd);
     GSC.keys = (s && !s.error ? (s.keys || []) : []).slice(0, 40);
     for (const f of [...new Set(GSC.keys.map(o => o.file))]) { try { GSCL[f] = (await window.api.pkv(pd, f, null)) || {}; } catch(e) { GSCL[f] = {}; } }
-    if ($('$('#p-gta') && $('#p-gta').style.display !== 'none' && !window.__gscheBusy)){ window.__gscheBusy = true; try { gRender(); } finally { setTimeout(() => window.__gscheBusy = false, 200); } }
+    if (document.getElementById('p-gta') && $('#p-gta').style.display !== 'none' && !window.__gscheBusy){ window.__gscheBusy = true; try { gRender(); } finally { setTimeout(() => window.__gscheBusy = false, 200); } }
   } catch(e) { GSC.keys = []; }
   return GSC; }
 function gScheName(k){ var s = String(k).split('_'), out = ''; for (var i=0;i<s.length;i++){ var w=s[i]; if(w) out += (i?' ':'') + w.charAt(0).toUpperCase() + w.slice(1); } return out || k; }
@@ -700,7 +700,7 @@ let dc=null;
 async function discord(){err();if(window.api)toast(t('dcw'));try{dc=window.api?await window.api.discord():await new Promise(r=>setTimeout(()=>r({id:'sim'+Math.random().toString(36).slice(2,8),username:'Space_Pilot'}),1100));
  if(ON){const c=await db('dc/'+dc.id);if(c){const x=ALL()[c.l],u=(x&&x.code===c.code)?x:norm({login:c.l,ph:'',code:c.code,discord:dc});const cr=await credGet(c.l).catch(()=>null);u.tf=cr&&cr.tf?1:0;u.em=cr&&cr.e?'*':'';toast(t('wback'));return go2(u)}}
  else{const x=Object.values(ALL()).find(a=>a.discord&&a.discord.id===dc.id);if(x){toast(t('wback'));return go2(x)}}
- $('#dcname').textContent=dc.username;step('s-reg')}catch(e){const x=String((e&&e.message)||''); if(/discord-port/i.test(x))toast('Порт 53682 занят на этом ПК: закрой другие окна Star Launcher и попробуй ещё раз'); else if(/cancelled/i.test(x))toast('Вход через Discord отменён — авторизация в браузере не завершена'); else if(/discord-redirect|invalid_redirect/i.test(x))toast('Не удалось открыть страницу входа: в настройках приложения на discord.com/dev (OAuth2, Redirects) добавь http://127.0.0.1:53682/cb и попробуй ещё раз'); else if(/dc-timeout|timeout/i.test(x))toast('Браузер не вернулся с токеном за отведённое время — проверь, что страница авторизации Discord закрылась вручную'); else err('dcf')}}}
+ $('#dcname').textContent=dc.username;step('s-reg')}catch(e){const x=String((e&&e.message)||''); if(/discord-port/i.test(x))toast('Порт 53682 занят на этом ПК: закрой другие окна Star Launcher и попробуй ещё раз'); else if(/cancelled/i.test(x))toast('Вход через Discord отменён — авторизация в браузере не завершена'); else if(/discord-redirect|invalid_redirect/i.test(x))toast('Не удалось открыть страницу входа: в настройках приложения на discord.com/dev (OAuth2, Redirects) добавь http://127.0.0.1:53682/cb и попробуй ещё раз'); else if(/dc-timeout|timeout/i.test(x))toast('Браузер не вернулся с токеном за отведённое время — проверь, что страница авторизации Discord закрылась вручную'); else err('dcf')}}
 const ek=e=>typeof e==='string'?e:(/db 40[13]/.test(e&&e.message)?'rulesbad':'neterr');
 async function register(){const l=$('#rl').value.trim(),p=$('#rp').value;if(l.length<3)return err('e3');if(l.toLowerCase()==='admin')return err('resv');if(p.length<6)return err('e6');if(p!==$('#rp2').value)return err('emm');
  try{if(ON){if(await credGet(l))return err('taken');if(await db('dc/'+dc.id))return err('dcdup')}
