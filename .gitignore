@@ -1,13 +1,60 @@
+# ---- зависимости и сборка ----
 node_modules/
 dist/
 release/
 build-*/
+update-out/
+
+# ---- готовые файлы: установщик и сайт раздают вручную ----
+download/*.exe
+website/downloads/*.exe
+
+# ---- архивы портов: исходники, в сборку не входят ----
+port-files/*.zip
+port-files/**/*.zip
+port-files/**/cache/
+port-files/**/data/
+port-files/**/logs/
+port-files/**/target/
+port-files/**/obj/
+port-files/**/*.log
+port-files/**/*.log.*
+port-files/**/RTXMFG-*
+port-files/**/*.bak
+port-files/**/*.bak2
+port-files/**/*.bak-*
+port-files/**/*.prev-*
+port-files/**/*.pre-*
+port-files/**/*.cnf3-safe
+port-files/**/*.exe.exe
+port-files/**/old-build-backup.exe
+port-files/**/game-dir.txt
+
+# ---- резервные копии лаунчера ----
+_launcher_backup_*/
+
+# ---- инструменты и логи ----
+tools/*.log
+tools/build.log
+tools/build-dbg.log
+tools/build-lite.log
+tools/.buildmarker
 *.log
+
+# ---- секреты и подпись ----
 update-private.pem
+token.txt
+signing-certs/
+tools/code-signing*
+build-tools/star-signing*
+
+# ---- рабочие файлы ----
+.vscode/
 __pycache__/
 .DS_Store
 Thumbs.db
-token.txt
+*.zip
+*.7z
 m.json
 rm.json
 rel.json
@@ -18,6 +65,7 @@ portinfo.txt
 pr*.txt
 u.txt
 v1.txt
+v.txt
 zipsha*
 lfs_test.zip
 dummy.txt
@@ -29,30 +77,7 @@ verify.txt
 push.bat
 push.log
 main.js.bak
-*.mp3
-token.txt
-m.json
-rm.json
-rel.json
-rel_id.json
-resp*.txt
-port_refs.txt
-portinfo.txt
-pr*.txt
-u.txt
-v1.txt
-zipsha*
-lfs_test.zip
-dummy.txt
-upload*.py
-upload*.bat
-upload*.err
-verify.txt
-push.bat
-main.js.bak
-*.mp3
-# музыка и трейлер нужны в лаунчере — не игнорируем их:
+
+# ---- музыка и трейлер нужны в лаунчере: не игнорируем ----
 !assets/media/*.mp3
 !update/files/assets/media/*
-v.txt
-update-out/
