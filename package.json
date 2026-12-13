@@ -1,11 +1,12 @@
 {
   "name": "star-launcher",
-  "version": "1.2.3",
+  "version": "1.2.5",
   "description": "Star RP Launcher",
   "main": "bootstrap.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win",
+    "build": "electron-builder --win && powershell -NoProfile -ExecutionPolicy Bypass -File tools\\sign-build.ps1",
+    "sign": "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\sign-build.ps1",
     "build:lite": "electron-builder --win -c.win.signAndEditExecutable=false",
     "build:portable": "electron-builder --win portable",
     "build:dir": "electron-builder --win dir"
@@ -23,16 +24,76 @@
       "!game-files/**",
       "!port-files/**",
       "!dist/**",
+      "!download/**",
+      "!website/**",
+      "!docs/**",
       "!tools/**",
       "!update-out/**",
       "!update-private.pem",
       "!build-tools/**",
-      "!build/installer.nsh"
+      "!build/installer.nsh",
+      "!**/*.zip",
+      "!_launcher_backup_*/**",
+      "!**/*.old",
+      "!**/*.bak*",
+      "!**/RTXMFG-*",
+      "!**/*.log*",
+      "!.vscode/**"
     ],
     "win": {
-      "target": "nsis",
-      "icon": "build/icon.ico"
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
     },
+    "asarUnpack": [
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "build-tools",
+        "to": "rcedit",
+        "filter": [
+          "!**/*.zip",
+          "!**/cache/**",
+          "!**/*.log*",
+          "!**/*.bak-*",
+          "!**/RTXMFG-*"
+        ]
+      },
+      {
+        "from": "port-files",
+        "to": "port-files",
+        "filter": [
+          "**/*",
+          "!**/*.zip",
+          "!**/cache/**",
+          "!**/data/**",
+          "!**/logs/**",
+          "!**/target/**",
+          "!**/obj/**",
+          "!**/*.log*",
+          "!**/RTXMFG-*",
+          "!**/*.bak*",
+          "!**/*.prev*",
+          "!**/*.pre-*",
+          "!**/*.cnf3-safe",
+          "!**/*.exe.exe",
+          "!**/*.g1?",
+          "!**/old-build-backup.exe",
+          "!**/game-dir.txt"
+        ]
+      }
+    ],
     "nsis": {
       "include": "build/installer.nsh",
       "oneClick": false,
@@ -45,34 +106,10 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "differentialPackage": false,
-      "language": "1049",
+      "language": 1049,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
-    },
-    "portable": {
-      "artifactName": "Star-Launcher-${version}.exe"
-    },
-    "asarUnpack": [
-      "assets/**"
-    ],
-    "extraResources": [
-      {
-        "from": "build-tools",
-        "to": "rcedit"
-      },
-      {
-        "from": "port-files",
-        "to": "port-files",
-        "filter": [
-          "**/*",
-          "!star-port.zip",
-          "!**/RTXMFG-*",
-          "!**/*.log*",
-          "!**/cache/**",
-          "!**/*.bak-*"
-        ]
-      }
-    ]
+    }
   },
   "author": "Star"
 }
