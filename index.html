@@ -473,8 +473,9 @@ async function gPickParent(){if(!window.api)return;const d=await window.api.dirP
 async function gPickGame(){if(!window.api)return;const d=await window.api.dirPick();if(!d)return;PD=d;LS('gamedir',PD);GPAR=d;LS('gparent',GPAR);GAMES=[];toast(Q('Выбрана папка: ','Folder chosen: ')+d);await pStat()}
 async function pUse(id){PID=id;LS('portid',id);PCH=false;await pStat()}
 async function pInstall(id){if(PBUSY||!PS.game||!window.api)return;PID=id;LS('portid',id);await window.api.portSelect(id);PBUSY=true;PLOG='';PPCT=0;PT0=Date.now();gRender();
-  const useChoice = id === 'larp' && PS.ports?.find(p => p.id === 'larp')?.file === ''; // Для LarpCity без архива - показываем выбор папки
-  const r = await window.api.portInstall(useChoice ? null : PD, null);PBUSY=false;PLOG=r.ok?Q('Успешно! Порт установлен','Success! Port installed'):(r.msg||'');toast(r.ok?PLOG:Q('Ошибка','Error')+': '+(r.msg||''));
+  // Папку игры всегда передаём: раньше для larp уходил null, из-за чего gameCheck(d) отбивал установку.
+  // Куда поставить LarpCity бэкенд спросит сам (choosePortDir в main.js), а игра уже найдена — PD не пустой.
+  const r = await window.api.portInstall(PD, null);PBUSY=false;PLOG=r.ok?Q('Успешно! Порт установлен','Success! Port installed'):(r.msg||'');toast(r.ok?PLOG:Q('Ошибка','Error')+': '+(r.msg||''));
  if(r.ok){PCH=false;OPT=1}await pStat()}
 async function pWarm(){if(PBUSY||!portReady())return;if(PS.warm){toast(Q('Шейдеры уже прогреты — можно играть','Shaders are already preloaded, go play'));return}PBUSY=true;PLOG='';gRender();const r=await window.api.portWarm(PD,isNv());PBUSY=false;if(r.ok&&window.api.portWarmdone){try{await window.api.portWarmdone(PD);PS.warm=1}catch(e){}}if(!r.ok)toast(t('x_perr')+': '+(r.msg||''));else if(/\b0 pipelines/i.test(r.msg||''))toast(t('x_warm0'));else WARMHOTP=0,toast(t('x_warmok'));PLOG=r.msg||'';gRender()}
 async function pFsr(){toast(await window.api.portFsr(PD)?t('x_fsrst'):t('x_perr'))}

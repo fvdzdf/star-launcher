@@ -162,6 +162,9 @@ ipcMain.handle('discord', () => new Promise((resolve, reject) => {
       } catch (e) { done(e); }
     } else res.end();
   });
+  // ВАЖНО: сервер обязан слушать сразу, иначе событие 'listening' не наступит и браузер авторизации
+  // вообще не откроется. Ошибки запуска (порт занят и т.п.) уже ловятся ниже в srv.on('error').
+  try { srv.listen(DISCORD_PORT, '127.0.0.1'); } catch (e) {}
   let tries = 0;
   // Порт может быть временно занят старым процессом лаунчера — при EADDRINUSE/EACCES пробуем ещё пару раз,
   // иначе честно сообщаем «порт занят» вместо молчаливого отказа.
@@ -803,12 +806,15 @@ async function choosePortDir(gd, P) {
 
 // Установка порта из встроенного архива/папки (P.file или P.pkg) рядом с игрой: ..\LarpCity
 const portInstallRun = async (d, customDir) => {
-  const why = gameCheck(d); if (why) return { ok: false, msg: why };
+  const why = d ? gameCheck(d) : '';   // без папки игры проверять нечего: larp спросит место установки сам
+  if (why) return { ok: false, msg: why };
   if (portBusy) return { ok: false, msg: 'уже идёт установка' };
   const P = portOf(); if (P.bundle) return { ok: true, msg: 'Star Project уже встроен в лаунчер' };
   if (!P.launch && !P.pkg && !P.file) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
   portBusy = true;
-  const gd = resolveGameDir(d) || d;
+  // Папка игры: из аргумента; если не пришла — берём сохранённую рядом с игрой (near_dir),
+  // иначе game-dir.txt запишется словом 'null' и порт потом сам не найдёт игру.
+  const gd = (d && resolveGameDir(d)) || nearDir() || '';
   let targetDir = customDir;
   
   // Если нет архива и пользователь хочет выбрать папку вручную
@@ -859,7 +865,7 @@ const portInstallRun = async (d, customDir) => {
       try { if (fs.existsSync(path.join(pd, keep)) && !fs.existsSync(path.join(root, keep))) fs.renameSync(path.join(pd, keep), path.join(root, keep)); } catch (e) {}
     fs.rmSync(pd, { recursive: true, force: true });
     try { fs.renameSync(root, pd); } catch (e) { fs.cpSync(root, pd, { recursive: true }); }
-    try { fs.writeFileSync(path.join(pd, 'game-dir.txt'), gd + '\r\n'); } catch (e) {}   // порт находит игру без вопросов
+    try { if (gd) fs.writeFileSync(path.join(pd, 'game-dir.txt'), gd + '\r\n'); } catch (e) {}   // порт находит игру без вопросов
     for (const d2 of (P.dirs || [])) { try { fs.mkdirSync(path.join(pd, d2), { recursive: true }); } catch (e) {} }   // cache, data — порт ждёт их рядом с собой
     for (const f of portProbe(P)) if (!fs.existsSync(path.join(pd, f))) throw new Error('в порте нет ' + f);
     pSend('Готово', 100); return { ok: true, dir: pd };
