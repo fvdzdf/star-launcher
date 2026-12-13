@@ -613,19 +613,53 @@ async function spSet(key, value){ SPCFG.userAt = Date.now(); var r = null;
   if(r && r.ok){ toast(Q('Сохранено: ','Saved: ') + key + ' = ' + value);
     await spLoad(true); gRender(); }
   else { toast(Q('Не удалось записать в settings.ini: ','Could not write to settings.ini: ') + ((r && r.error) || '') + Q('. В игре это меняется через F10.', '. In-game it is changed via F10.')); } }
-function spRow(kv){ var k = kv.k, v = String(kv.v == null ? '' : kv.v), e = escH(k), ctl;
+// ===== Настройки: везде, где есть известный набор значений — выпадающий список со стрелкой =====
+var SP_OPTS = {
+  resolution: [['1920x1080','1920×1080 · Full HD'],['2560x1440','2560×1440 · 2K'],['3440x1440','3440×1440 · UWQHD'],['3840x1200','3840×1200 · 4K 16:10'],['3840x2160','3840×2160 · 4K UHD'],['5120x1440','5120×1440 · UW 5K'],['1664x936','1664×936 · 1.5K'],['1280x720','1280×720 · HD']],
+  frame_rate: [['30','30 FPS'],['40','40 FPS'],['45','45 FPS'],['50','50 FPS'],['60','60 FPS'],['75','75 FPS'],['90','90 FPS'],['120','120 FPS'],['144','144 FPS'],['165','165 FPS'],['240','240 FPS']],
+  upscaler: [['off','Выключен'],['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['dittosr','DittoSR']],
+  upscaler_mode: [['auto','Авто'],['native','Нативное (только сглаживание)'],['quality','Качество'],['balanced','Баланс'],['performance','Производительность'],['ultra quality','Ультра качество'],['ultra performance','Максимум производительности']],
+  upscaler_sharpening: [['off','Выключено'],['0.1','0.1'],['0.2','0.2'],['0.3','0.3'],['0.4','0.4'],['0.5','0.5'],['0.6','0.6'],['0.7','0.7'],['0.8','0.8'],['0.9','0.9'],['1','1 (макс)']],
+  texture_detail: [['full','Полная (как на консоли)'],['1 level down','На уровень ниже'],['2 levels down','На два уровня ниже']],
+  taa: [['0','Выключено'],['1','1'],['2','2']],
+  motion_blur: [['on','Включено'],['off','Выключено']],
+  motion_blur_limit: [['4','4'],['8','8'],['12','12'],['16','16'],['24','24'],['32','32']],
+  first_person: [['off','Выключено'],['on','Включено']],
+  frame_generation: [['off','Выключено'],['2x','2x'],['3x','3x'],['4x','4x'],['5x','5x'],['6x','6x']],
+  frame_generator: [['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['mvfg','MVFG'],['ditto','DittoSR']],
+  reflex: [['off','Выключено'],['on','Включено'],['boost','Включено + разгон']]
+};
+function spOptList(k){ return SP_OPTS[String(k).toLowerCase()] || null; }
+// Выпадающий список: известные значения + текущее (если его ещё нет в списке, оно показывается первым).
+// Обработчик для «своего» порта: пишет через gScheSet по data-file/data-k.
+function gSelC(el){ gScheSet(el.dataset.file, el.dataset.k, el.value); }
+// Универсальный конструктор выпадающего списка (стрелка рисуется стандартной CSS-темой).
+function spOptSel(k, v, setExpr, extraAttrs){
+  var opts = spOptList(k) || [], cur = String(v == null ? '' : v), ci = -1;
+  for(var i=0;i<opts.length;i++) if(opts[i][0].toLowerCase()===cur.toLowerCase()){ci=i;break;}
+  var html = '<select data-k="' + escH(k) + (extraAttrs || '') + '" onchange="' + setExpr + '">';
+  if(ci<0 && cur!=='') html += '<option value="' + escH(cur) + '" selected>«' + escH(cur) + '» (текущее)</option>';
+  for(var j=0;j<opts.length;j++){ var sel=(ci===j)||(ci<0&&cur===''&&j===0);
+    html += '<option value="' + escH(opts[j][0]) + '"' + (sel?' selected':'') + '>' + opts[j][1] + '</option>'; }
+  return html + '</select>';
+}
+
+function spRow(kv){ var k = kv.k, v = String(kv.v == null ? '' : v), e = escH(k), ctl;
   if(/^(low|medium|high|ultra)$/i.test(v) && /quality|detail|preset|level|mode/i.test(k)){
     var lb = { low:'Низкий', medium:'Средний', high:'Высокий', ultra:'Ультра' };
     ctl = '<div class="seg">' + ['low','medium','high','ultra'].map(function(o){
       return '<button class="' + (v.toLowerCase() === o ? 'on' : '') + '" data-k="' + e + '" data-o="' + o + '" onclick="spBtnC(this)">' + lb[o] + '</button>'; }).join('') + '</div>';
+  } else if(spOptList(k)) {
+    ctl = spOptSel(k, v, 'spSelC(this)');
   } else if(/^(true|false)$/i.test(v)){
     ctl = '<select data-k="' + e + '" onchange="spSelC(this)"><option value="true"' + (v.toLowerCase() === 'true' ? ' selected' : '') + '>' + Q('Вкл','On') + '</option><option value="false"' + (v.toLowerCase() !== 'true' ? ' selected' : '') + '>' + Q('Выкл','Off') + '</option></select>';
   } else if(/^[-+]?\d+(?:\.\d+)?$/.test(v)){
-    ctl = '<input type="number" step="any" data-k="' + e + '" style="width:80px" value="' + e + '" onchange="spSelC(this)">';
+    ctl = '<input type="number" step="any" data-k="' + e + '" style="width:80px" value="' + escH(v) + '" onchange="spSelC(this)">';
   } else {
-    ctl = '<input type="text" data-k="' + e + '" style="min-width:120px;max-width:240px" value="' + e + '" placeholder="..." onchange="spSelC(this)">';
+    ctl = '<input type="text" data-k="' + e + '" style="min-width:120px;max-width:240px" value="' + escH(v) + '" placeholder="..." onchange="spSelC(this)">';
   }
   return '<div class="row"><div><span>' + escH(spName(k)) + '</span></div>' + ctl + '</div>'; }
+
 function spHtml(){ var secs = (SPCFG.secs || []).filter(function(o){ return o && o.keys && o.keys.length; });
   if(!secs.length) return '<div class="sec">' + Q('Настройки Star Project','Star Project settings') + '</div><small class="hint">' + Q('settings.ini в папке порта не найден — всё настраивается прямо в игре (F10).','settings.ini was not found in the port folder — configure everything in-game (F10).') + '</small>';
   var html = '';
@@ -661,11 +695,16 @@ function gScheName(k){ var s = String(k).split('_'), out = ''; for (var i=0;i<s.
 async function gScheSet(file, k, v){ const pd = PD || ''; try { await window.api.pkv(pd, file, { [k]: String(v) });
   GSCL[file] = GSCL[file] || {}; GSCL[file][k] = String(v); toast(Q('Сохранено: ','Saved: ') + k + ' = ' + v); } catch(e) { toast(String((e && e.message) || e).slice(0,160)); } }
 function gScheRow(file, k){ const v = (GSCL[file] || {})[k], cur = v === undefined ? '' : String(v);
-  const bool = /^(true|false)$/i.test(cur), num = /^[-+]?\d+(?:\.\d+)?$/.test(cur);
-  const ctl = bool ? `<select onchange="gScheSet('${file}','${k}',this.value)"><option value="true"${cur.toLowerCase()==='true'?' selected':''}>Вкл</option><option value="false"${cur.toLowerCase()!=='true'?' selected':''}>Выкл</option></select>`
-    : num ? `<input type="number" step="any" style="width:80px" value="${escH(cur)}" onchange="gScheSet('${file}','${k}',this.value)">`
-    : `<input type="text" style="min-width:110px;max-width:200px" value="${escH(cur)}" placeholder="..." onchange="gScheSet('${file}','${k}',this.value)">`;
-  return `<div class="row"><div><span>${escH(gScheName(k))}</span></div>${ctl}</div>`; }
+  const f2 = escH(file), ek = escH(k);
+  const ctl = spOptList(k)
+    ? spOptSel(k, cur, 'gSelC(this)', ' data-file="' + f2 + '"')
+    : /^(true|false)$/i.test(cur)
+      ? '<select data-file="' + f2 + '" data-k="' + ek + '" onchange="gSelC(this)"><option value="true"'+(cur.toLowerCase()==='true'?' selected':'')+'>Вкл</option><option value="false"'+(cur.toLowerCase()!=='true'?' selected':'')+'>Выкл</option></select>'
+      : /^[-+]?\d+(?:\.\d+)?$/.test(cur)
+        ? '<input type="number" step="any" data-file="' + f2 + '" data-k="' + ek + '" style="width:80px" value="'+escH(cur)+'" onchange="gSelC(this)">'
+        : '<input type="text" data-file="' + f2 + '" data-k="' + ek + '" style="min-width:110px;max-width:200px" value="'+escH(cur)+'" placeholder="..." onchange="gSelC(this)">';
+  return '<div class="row"><div><span>' + escH(gScheName(k)) + '</span></div>' + ctl + '</div>'; }
+
 function gScheSec(){ const pd = PD || '';
   if (GSC.key !== pd || GSC.keys === null) { gScheLoad(); return `<div class="sec">${t('x_pc')}</div><small class="hint">${Q('Изучаем конфиги порта…','Inspecting the port configs…')}</small>`; }
   const keys = GSC.keys || [];

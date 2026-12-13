@@ -577,6 +577,183 @@ function secLarp(){
   +`<button class="btn g sm" onclick="window.api&&window.api.portLogs()">${Q('Логи порта','Port logs')}</button>`
   +`<button class="btn g sm" onclick="larpHelp()">${Q('Клавиши в игре','In-game keys')}</button></div>`;
 }
+// (старый вариант secPort для одного порта удалён — актуальный ниже, с выбором порта)
+function secOpt(){if(!portReady()||!OPT)return '';
+ if(OPT===1)return `<div class="how opt"><b>${Q('Оптимизировать игру?','Optimize the game?')}</b> ${Q('Порт установлен. Подберём настройки под ваш ПК: профиль, режим памяти, Frame Generation.','The port is installed. We will pick settings for your PC: profile, memory mode, Frame Generation.')}<div style="display:flex;gap:10px;margin-top:10px"><button class="btn sm" onclick="optGo()">${Q('Оптимизировать','Optimize')}</button><button class="btn g sm" onclick="OPT=0;gRender()">${Q('Позже','Later')}</button></div></div>`;
+ if(OPT===2)return `<div class="how opt">${Q('Подбираем настройки под ваш ПК…','Picking settings for your PC…')}</div>`;
+ return `<div class="how opt"><b>${Q('Готово.','Done.')}</b> ${hasMenu()?Q('Профиль: ','Profile: ')+escH(OPTP)+'. ':''}${Q('Можно запускать игру или прогрузить шейдеры (меньше подвисаний).','You can launch the game or preload shaders (fewer stutters).')}<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" onclick="portGo(+LS('pmode')||1)">${t('x_play')}</button>${hasMenu()?`<button class="btn g sm${WARMHOTP?' hot':''}" onclick="pWarm()">${t('x_warm')}</button>`:''}<button class="btn g sm" onclick="OPT=0;gRender()">${Q('Закрыть','Close')}</button></div></div>`}
+// ===== Настройки Star Project: читаются и пишутся в settings.ini порта (%APPDATA%\StarProject\data) — как в F10 игры, синхронизация в обе стороны =====
+var SPCFG = { file:null, secs:[], loaded:false, tried:false, userAt:0 };
+async function spLoad(refresh){
+  if(!window.api || !window.api.spGet) return null;
+  try{ var r = await window.api.spGet();
+    if(r && r.ok){ SPCFG.file = r.file; SPCFG.secs = (r.secs || []); }
+    else if(!refresh){ SPCFG.file = null; SPCFG.secs = []; } }catch(e){}
+  SPCFG.loaded = true; return SPCFG; }
+async function spTryScan(){ if(SPCFG.tried) return; SPCFG.tried = true;
+  await spLoad(); var el = $('#p-gta');
+  if(el && el.classList.contains('on') && SPCFG.file) gRender(); }
+function spPollStart(){ if(window.__spPoll) return; window.__spPoll = setInterval(function(){
+  var el = $('#p-gta'); if(!el || !el.classList.contains('on')) return;
+  if(!SPCFG.loaded){ spTryScan(); return; }
+  if(!SPCFG.file) return;
+  var oldMap = {}; (SPCFG.secs || []).forEach(function(s1){
+    var o = {}; (s1.keys || []).forEach(function(kv){ o[kv.k] = String(kv.v); }); oldMap[s1.sec] = o; });
+  spLoad(true).then(function(){
+    var ch = [];
+    (SPCFG.secs || []).forEach(function(s2){ var om = oldMap[s2.sec] || {};
+      (s2.keys || []).forEach(function(kv){ if(om[kv.k] !== undefined && om[kv.k] !== String(kv.v)) ch.push(spName(kv.k) + ' -> ' + String(kv.v)); }); });
+    if(ch.length && Date.now() - SPCFG.userAt > 3000){ gRender(); toast(Q('Изменено в игре: ','Changed in-game: ') + ch.join(', ')); } });
+}, 2000); }
+function spName(k){ var s = String(k).split('_'), out = ''; for(var i=0;i<s.length;i++){ var w = s[i]; if(w) out += (i ? ' ' : '') + w.charAt(0).toUpperCase() + w.slice(1); } return out || k; }
+function spBtnC(el){ spSet(el.dataset.k, el.dataset.o); }
+function spSelC(el){ spSet(el.dataset.k, el.value); }
+async function spSet(key, value){ SPCFG.userAt = Date.now(); var r = null;
+  try{ r = await window.api.spSet(key, String(value)); }catch(e){}
+  if(r && r.ok){ toast(Q('Сохранено: ','Saved: ') + key + ' = ' + value);
+    await spLoad(true); gRender(); }
+  else { toast(Q('Не удалось записать в settings.ini: ','Could not write to settings.ini: ') + ((r && r.error) || '') + Q('. В игре это меняется через F10.', '. In-game it is changed via F10.')); } }
+// ===== Настройки: везде, где есть известный набор значений — выпадающий список со стрелкой =====
+var SP_OPTS = {
+  resolution: [['1920x1080','1920×1080 · Full HD'],['2560x1440','2560×1440 · 2K'],['3440x1440','3440×1440 · UWQHD'],['3840x1200','3840×1200 · 4K 16:10'],['3840x2160','3840×2160 · 4K UHD'],['5120x1440','5120×1440 · UW 5K'],['1664x936','1664×936 · 1.5K'],['1280x720','1280×720 · HD']],
+  frame_rate: [['30','30 FPS'],['40','40 FPS'],['45','45 FPS'],['50','50 FPS'],['60','60 FPS'],['75','75 FPS'],['90','90 FPS'],['120','120 FPS'],['144','144 FPS'],['165','165 FPS'],['240','240 FPS']],
+  upscaler: [['off','Выключен'],['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['dittosr','DittoSR']],
+  upscaler_mode: [['auto','Авто'],['native','Нативное (только сглаживание)'],['quality','Качество'],['balanced','Баланс'],['performance','Производительность'],['ultra quality','Ультра качество'],['ultra performance','Максимум производительности']],
+  upscaler_sharpening: [['off','Выключено'],['0.1','0.1'],['0.2','0.2'],['0.3','0.3'],['0.4','0.4'],['0.5','0.5'],['0.6','0.6'],['0.7','0.7'],['0.8','0.8'],['0.9','0.9'],['1','1 (макс)']],
+  texture_detail: [['full','Полная (как на консоли)'],['1 level down','На уровень ниже'],['2 levels down','На два уровня ниже']],
+  taa: [['0','Выключено'],['1','1'],['2','2']],
+  motion_blur: [['on','Включено'],['off','Выключено']],
+  motion_blur_limit: [['4','4'],['8','8'],['12','12'],['16','16'],['24','24'],['32','32']],
+  first_person: [['off','Выключено'],['on','Включено']],
+  frame_generation: [['off','Выключено'],['2x','2x'],['3x','3x'],['4x','4x'],['5x','5x'],['6x','6x']],
+  frame_generator: [['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['mvfg','MVFG'],['ditto','DittoSR']],
+  reflex: [['off','Выключено'],['on','Включено'],['boost','Включено + разгон']]
+};
+function spOptList(k){ return SP_OPTS[String(k).toLowerCase()] || null; }
+// Выпадающий список: известные значения + текущее (если его ещё нет в списке, оно показывается первым).
+// Обработчик для «своего» порта: пишет через gScheSet по data-file/data-k.
+function gSelC(el){ gScheSet(el.dataset.file, el.dataset.k, el.value); }
+// Универсальный конструктор выпадающего списка (стрелка рисуется стандартной CSS-темой).
+function spOptSel(k, v, setExpr, extraAttrs){
+  var opts = spOptList(k) || [], cur = String(v == null ? '' : v), ci = -1;
+  for(var i=0;i<opts.length;i++) if(opts[i][0].toLowerCase()===cur.toLowerCase()){ci=i;break;}
+  var html = '<select data-k="' + escH(k) + (extraAttrs || '') + '" onchange="' + setExpr + '">';
+  if(ci<0 && cur!=='') html += '<option value="' + escH(cur) + '" selected>«' + escH(cur) + '» (текущее)</option>';
+  for(var j=0;j<opts.length;j++){ var sel=(ci===j)||(ci<0&&cur===''&&j===0);
+    html += '<option value="' + escH(opts[j][0]) + '"' + (sel?' selected':'') + '>' + opts[j][1] + '</option>'; }
+  return html + '</select>';
+}
+
+function spRow(kv){ var k = kv.k, v = String(kv.v == null ? '' : v), e = escH(k), ctl;
+  if(/^(low|medium|high|ultra)$/i.test(v) && /quality|detail|preset|level|mode/i.test(k)){
+    var lb = { low:'Низкий', medium:'Средний', high:'Высокий', ultra:'Ультра' };
+    ctl = '<div class="seg">' + ['low','medium','high','ultra'].map(function(o){
+      return '<button class="' + (v.toLowerCase() === o ? 'on' : '') + '" data-k="' + e + '" data-o="' + o + '" onclick="spBtnC(this)">' + lb[o] + '</button>'; }).join('') + '</div>';
+  } else if(spOptList(k)) {
+    ctl = spOptSel(k, v, 'spSelC(this)');
+  } else if(/^(true|false)$/i.test(v)){
+    ctl = '<select data-k="' + e + '" onchange="spSelC(this)"><option value="true"' + (v.toLowerCase() === 'true' ? ' selected' : '') + '>' + Q('Вкл','On') + '</option><option value="false"' + (v.toLowerCase() !== 'true' ? ' selected' : '') + '>' + Q('Выкл','Off') + '</option></select>';
+  } else if(/^[-+]?\d+(?:\.\d+)?$/.test(v)){
+    ctl = '<input type="number" step="any" data-k="' + e + '" style="width:80px" value="' + escH(v) + '" onchange="spSelC(this)">';
+  } else {
+    ctl = '<input type="text" data-k="' + e + '" style="min-width:120px;max-width:240px" value="' + escH(v) + '" placeholder="..." onchange="spSelC(this)">';
+  }
+  return '<div class="row"><div><span>' + escH(spName(k)) + '</span></div>' + ctl + '</div>'; }
+
+function spHtml(){ var secs = (SPCFG.secs || []).filter(function(o){ return o && o.keys && o.keys.length; });
+  if(!secs.length) return '<div class="sec">' + Q('Настройки Star Project','Star Project settings') + '</div><small class="hint">' + Q('settings.ini в папке порта не найден — всё настраивается прямо в игре (F10).','settings.ini was not found in the port folder — configure everything in-game (F10).') + '</small>';
+  var html = '';
+  secs.forEach(function(sec){ html += '<div class="sec">' + Q('Настройки Star Project','Star Project settings') + ' · ' + escH(sec.sec) + '</div>' + sec.keys.map(spRow).join(''); });
+  return html + '<small class="hint">' + Q('Изменения пишутся в settings.ini порта сразу; если поменять прямо в игре (F10), лаунчер сам покажет новые значения.','Changes are written to the port settings.ini instantly; if you change them in-game (F10), the launcher shows the new values.') + '</small>'; }
+function secSettings(){if(!portReady())return '';
+ if(PS.larp)return secLarp();   // у LarpCity свои настройки: они пишутся в settings.ini порта
+ spPollStart(); if(SPCFG.file) return spHtml(); if(!SPCFG.loaded && !SPCFG.tried) spTryScan();
+ if(!hasMenu())return gScheSec();   // у «своего» портa — настройки прямо из его ini-файлов
+ const tg=(on,js)=>`<div class="tg${on?' on':''}" onclick="${js}"></div>`,R=(k,c)=>`<div class="row"><div><span>${t(k)}</span></div>${c}</div>`,br=CFG.VICTORY_AMBIENT_SHADE?2:CFG.VICTORY_AMBIENT==='1'?1:0;
+ return `<div class="sec">${t('x_pc')}</div>${gHw()}
+ <div class="row"><div><span>${Q('Разрешение игры','Game resolution')}</span><small>${Q('Применяется при следующем запуске','Applies on the next launch')}</small></div><select onchange="stK('res',+this.value)">${gResSel()}</select></div>
+ <div class="row"><div><span>${t('x_prof')}</span><small>${t('x_profd')}</small></div><div class="seg">${['low','mid','high','max'].map(p=>`<button class="${gcfg.pre===p?'on':''}" onclick="gPre('${p}')">${t('x_'+p)}</button>`).join('')}</div></div>
+ ${R('x_br',`<select onchange="setBr(+this.value)">${[0,1,2].map(i=>`<option value="${i}"${br===i?' selected':''}>${t('x_br'+i)}</option>`).join('')}</select>`)}
+ ${R('x_safe',tg(CFG.VICTORY_PIPELINE_WORKERS==='2',"fl('safe')"))}${R('x_chr',tg(CFG.VICTORY_THIN==='0',"fl('chr')"))}${R('x_tx',tg(CFG.VICTORY_TEXTURE_NO_WAIT==='0',"fl('tx')"))}
+ <div class="sec">${t('x_adv')}</div>${SET.map(sRow).join('')}<small class="hint">${Q('* ключ этого пункта в файле настроек не подтверждён: после включения пункта в F1 пришлите victory-settings.txt.','* the key of this item is not confirmed: after enabling it in F1 send victory-settings.txt.')}</small>
+ <div class="sec">${Q('Действия','Actions')}</div>
+ <div class="acts2"><button class="btn sm" onclick="aRestart()">${Q('Сохранить и перезапустить игру','Save and restart now')}</button><button class="btn g sm" onclick="aSaveNext()">${Q('Сохранить на следующий запуск','Save for next start')}</button><button class="btn g sm${WARMHOTP?' hot':''}" onclick="pWarm()">${Q('Прогрузить шейдеры','Preload shaders')}</button><button class="btn g sm" onclick="aReset()">${Q('Сбросить всё к стандартным','Reset all to defaults')}</button><button class="btn g sm" onclick="aExport()">${Q('Экспорт сохранений','Export save')}</button><button class="btn g sm" onclick="aImport()">${Q('Импорт сохранений','Import save')}</button></div>
+ <div class="sec">${t('x_oth')}</div>${xRows()}<div class="row"><div style="display:flex;gap:8px"><input type="text" id="gk" placeholder="VICTORY_..."><input type="text" id="gv" placeholder="..."></div><button class="btn g sm" onclick="cAdd()">${t('x_add')}</button></div>
+ <div class="sec">${t('x_ctl')}</div>${bRows()}`}
+// ===== «Свой» порт: настройки меняются по содержимому его ini-файлов — лаунчер сам показывает только то, что есть в порте =====
+var GSC = { key:'', keys:null };   // кэш схемы на папку порта (keys===null → ещё не загружено)
+var GSCL = {};                     // текущие значения: файл -> ключ -> значение
+async function gScheLoad(){ const pd = PD || ''; if (GSC.key === pd && GSC.keys !== null) return GSC;
+  GSC.key = pd; GSC.keys = null;
+  try { const s = await window.api.portSchema(pd);
+    GSC.keys = (s && !s.error ? (s.keys || []) : []).slice(0, 40);
+    for (const f of [...new Set(GSC.keys.map(o => o.file))]) { try { GSCL[f] = (await window.api.pkv(pd, f, null)) || {}; } catch(e) { GSCL[f] = {}; } }
+    if (document.getElementById('p-gta') && $('#p-gta').style.display !== 'none' && !window.__gscheBusy){ window.__gscheBusy = true; try { gRender(); } finally { setTimeout(() => window.__gscheBusy = false, 200); } }
+  } catch(e) { GSC.keys = []; }
+  return GSC; }
+function gScheName(k){ var s = String(k).split('_'), out = ''; for (var i=0;i<s.length;i++){ var w=s[i]; if(w) out += (i?' ':'') + w.charAt(0).toUpperCase() + w.slice(1); } return out || k; }
+async function gScheSet(file, k, v){ const pd = PD || ''; try { await window.api.pkv(pd, file, { [k]: String(v) });
+  GSCL[file] = GSCL[file] || {}; GSCL[file][k] = String(v); toast(Q('Сохранено: ','Saved: ') + k + ' = ' + v); } catch(e) { toast(String((e && e.message) || e).slice(0,160)); } }
+function gScheRow(file, k){ const v = (GSCL[file] || {})[k], cur = v === undefined ? '' : String(v);
+  const f2 = escH(file), ek = escH(k);
+  const ctl = spOptList(k)
+    ? spOptSel(k, cur, 'gSelC(this)', ' data-file="' + f2 + '"')
+    : /^(true|false)$/i.test(cur)
+      ? '<select data-file="' + f2 + '" data-k="' + ek + '" onchange="gSelC(this)"><option value="true"'+(cur.toLowerCase()==='true'?' selected':'')+'>Вкл</option><option value="false"'+(cur.toLowerCase()!=='true'?' selected':'')+'>Выкл</option></select>'
+      : /^[-+]?\d+(?:\.\d+)?$/.test(cur)
+        ? '<input type="number" step="any" data-file="' + f2 + '" data-k="' + ek + '" style="width:80px" value="'+escH(cur)+'" onchange="gSelC(this)">'
+        : '<input type="text" data-file="' + f2 + '" data-k="' + ek + '" style="min-width:110px;max-width:200px" value="'+escH(cur)+'" placeholder="..." onchange="gSelC(this)">';
+  return '<div class="row"><div><span>' + escH(gScheName(k)) + '</span></div>' + ctl + '</div>'; }
+
+function gScheSec(){ const pd = PD || '';
+  if (GSC.key !== pd || GSC.keys === null) { gScheLoad(); return `<div class="sec">${t('x_pc')}</div><small class="hint">${Q('Изучаем конфиги порта…','Inspecting the port configs…')}</small>`; }
+  const keys = GSC.keys || [];
+  if (!keys.length) return `<div class="sec">${Q('Настройки','Settings')}</div><div class="how opt"><b>${Q('Свой список настроек не найден.','No custom settings list found.')}</b> ${Q('У этого порта нет своих ini-файлов: всё настраивается прямо в игре (F1/F10) — лаунчер показывает только то, что порт реально умеет менять.','This port has no own ini files: everything is configured in-game (F1/F10) — the launcher shows only what the port can actually change.')}<div style="display:flex;gap:10px;margin-top:10px"><button class="btn g sm" onclick="window.api&&window.api.portLogs()">${Q('Открыть логи','Open logs')}</button></div></div>`;
+  const byFile = {}; keys.forEach(o => { (byFile[o.file] = byFile[o.file] || []).push(o.key); });
+  let html = `<div class="sec">${Q('Настройки этого портa','Settings of this port')}</div><small class="hint">${Q('Меняются прямо в файлах порта — сохраняются сразу.','Changed directly in the port files — saved instantly.')}</small>`;
+  Object.entries(byFile).forEach(([f, ks]) => { html += `<div class="sec">${escH(f)}</div>` + ks.map(k => gScheRow(f, k)).join(''); });
+  return html; }
+// Настройки порта LarpCity: те же пункты, что в F10 порта, но пишутся из лаунчера в settings.ini рядом с портом.
+
+// Настройки порта LarpCity: ключи взяты из самого порта (crates\larp-game\src\settings.rs),
+// поэтому всё, что выбрано в лаунчере, порт принимает как своё, без ручного F10.
+// Единый список разрешений: те же значения понимает порт LarpCity (LARP_RES в main.js).
+// Отдельный LRES больше не нужен — LarpCity и Star Project берут список отсюда.
+var RES = ['3840x2160','5120x1440','3440x1440','3840x1200','2560x1440','1920x1080','1664x936','1280x720'];
+function larpResSel() {
+  var cur = String(LARPI.resolution || '1920x1080');
+  return RES.map(function (r) { return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + r.replace('x', '\u00d7') + '</option>'; }).join('');
+}
+function secLarp(){
+ const R=(l,c,s)=>`<div class="row"><div><span>${l}</span>${s?`<small>${s}</small>`:''}</div>${c}</div>`;
+ const seg=(k,opts,cur)=>`<div class="seg">${opts.map(o=>`<button class="${String(cur)===String(o[0])?'on':''}" onclick="stK('${k}','${o[0]}')">${o[1]}</button>`).join('')}</div>`;
+ const sel=(k,opts,def)=>`<select onchange="larpIni('${k}',this.value)">${opts.map(o=>{var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${v}"${(LARPI[k]||def)===v?' selected':''}>${l}</option>`}).join('')}</select>`;
+ const sS=String(ST.larp_xbox||'x').toLowerCase()==='s', pad=!!ST.larp_pad;
+ return `<div class="sec">${Q('Запуск','Launch')}</div>`
+  +R(Q('Консоль','Console'),seg('larp_xbox',[['x','Xbox Series X'],['s','Xbox Series S']],sS?'s':'x'),Q('Series S — для слабых ПК: меньше памяти и качества','Series S is for weaker PCs: less memory and quality'))
+  +R(Q('Управление','Controls'),seg('larp_pad',[[0,Q('Клавиатура + мышь','Keyboard + mouse')],[1,Q('Геймпад','Gamepad')]],pad?1:0),Q('Порт сам переключает подсказки клавиш под выбор','The port switches key prompts to match'))
+  +`<div class="sec">${Q('Графика','Graphics')}</div>`
+  +R(Q('Разрешение','Resolution'),`<select onchange="larpIni('resolution',this.value)">${larpResSel()}</select>`,Q('Применяется при следующем запуске игры','Applies on the next game start'))
+  +R(Q('Частота кадров','Frame rate'),sel('frame_rate',['30','40','60'],'60'))
+  +R(Q('Апскейлер','Upscaler'),sel('upscaler',[['off',Q('Выключен','Off')],['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['dittosr','DittoSR']],'off'),Q('DLSS для NVIDIA, FSR для AMD — картинка выше разрешением','DLSS for NVIDIA, FSR for AMD — higher-resolution picture'))
+  +R(Q('Качество апскейлера','Upscaler mode'),sel('upscaler_mode',[['native',Q('Нативное (только сглаживание)','Native (anti-aliasing only)')],['ultra quality',Q('Ультра качество','Ultra quality')],['quality',Q('Качество','Quality')],['balanced',Q('Баланс','Balanced')],['performance',Q('Производительность','Performance')],['ultra performance',Q('Максимум производительности','Ultra performance')]],'quality'))
+  +R(Q('Резкость апскейлера','Upscaler sharpening'),sel('upscaler_sharpening',['off','0.1','0.2','0.3','0.4','0.5','0.6','0.7','0.8','0.9','1'],'off'))
+  +R(Q('Детализация текстур','Texture detail'),sel('texture_detail',[['full',Q('Полная (как на консоли)','Full (console)')],['1 level down',Q('На уровень ниже','One level down')],['2 levels down',Q('На два уровня ниже','Two levels down')]],'full'),Q('Ниже — заметно меньше видеопамяти','Lower takes much less VRAM'))
+  +R(Q('Сглаживание TAA','TAA'),sel('taa',[['0',Q('Выключено','Off')],['1','1'],['2','2']],'1'),Q('При DLSS/FSR игра сама идёт другим путём — лучше не трогать','With DLSS/FSR the game uses another path — best left alone'))
+  +R(Q('Размытие в движении','Motion blur'),sel('motion_blur',[['on',Q('Включено','On')],['off',Q('Выключено','Off')]],'on'))
+  +R(Q('Предел размытия','Motion blur limit'),sel('motion_blur_limit',['4','8','12','16','24','32'],'16'))
+  +R(Q('Вид от первого лица','First-person view'),sel('first_person',[['off',Q('Выключено','Off')],['on',Q('Включено','On')]],'off'),Q('F7 переключает прямо в игре (сборка 1.0.2.1)','F7 switches it in game (build 1.0.2.1)'))
+  +`<div class="sec">${Q('Ускорение','Enhancements')}</div>`
+  +R(Q('Генерация кадров','Frame generation'),sel('frame_generation',[['off',Q('Выключено','Off')],['2x','2x'],['3x','3x'],['4x','4x'],['5x','5x'],['6x','6x']],'off'),Q('Нужен апскейлер DLSS, FSR или DittoSR','Needs DLSS, FSR or DittoSR upscaling'))
+  +R(Q('Генератор кадров','Frame generator'),sel('frame_generator',[['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['mvfg','MVFG'],['ditto','DittoSR']],'dlss'))
+  +R(Q('NVIDIA Reflex','NVIDIA Reflex'),sel('reflex',[['off',Q('Выключено','Off')],['on',Q('Включено','On')],['boost',Q('Включено + разгон','On + boost')]],'off'),Q('Меньше задержка ввода на видеокартах NVIDIA','Lower input latency on NVIDIA cards'))
+  +R(Q('NVAPI CPU-visible VRAM','NVAPI CVV'),sel('nvapi_cvv',[['off',Q('Выключено','Off')],['on',Q('Включено','On')]],'off'),Q('Для RTX без GPU_UPLOAD — помогает с нехваткой видеопамяти','For RTX without GPU_UPLOAD — helps with low VRAM'))
+  +`<div class="sec">${Q('Действия','Actions')}</div>`
+  +`<div class="acts2"><button class="btn sm" onclick="larpApply(true)">${Q('Сохранить и перезапустить игру','Save and restart now')}</button>`
+  +`<button class="btn g sm" onclick="larpApply(false)">${Q('Сохранить на следующий запуск','Save for next start')}</button>`
+  +`<button class="btn g sm" onclick="window.api&&window.api.portLogs()">${Q('Логи порта','Port logs')}</button>`
+  +`<button class="btn g sm" onclick="larpHelp()">${Q('Клавиши в игре','In-game keys')}</button></div>`;
+}
 // Настройки LarpCity: что уже записано в settings.ini порта (читаем при открытии раздела и после сохранения)
 var LARPI = {}, LARPIRD = false;
 async function larpLoad() {
@@ -1077,7 +1254,8 @@ function secPort(){
   h+='<div class="row"><div><span>'+Q('Добавить свой порт','Add your own port')+'</span><small id="custd">'+escH(cus||Q('скачайте архив порта и добавьте его сюда','download a port archive and add it here'))+'</small></div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g sm" onclick="cPick()"'+(PBUSY?' disabled':'')+'>'+Q('Добавить из архива…','Add from archive…')+'</button>'
     +(cus?'<button class="btn sm" onclick="cClear()">'+Q('Убрать','Remove')+'</button>':'')+'</div></div>';
-    if(PBUSY||PLOG) h+='<div class="pbar" style="margin-top:6px"><div id="ppct" style="width:'+PPCT+'%"></div></div><small class="hint" id="plog">'+escH(PLOG)+'</small>';
+  h+='<div class="row"><div><span>'+Q('Папка с игрой','Game folder')+'</span><small data-pd></small></div><button class="btn g sm" onclick="pdPickGame()">'+Q('Выбрать','Choose')+'</button></div>';
+  if(PBUSY||PLOG) h+='<div class="pbar" style="margin-top:6px"><div id="ppct" style="width:'+PPCT+'%"></div></div><small class="hint" id="plog">'+escH(PLOG)+'</small>';
   var w=document.createElement('div'); w.innerHTML=h;
   var s=w.querySelector('[data-pd]'); if(s) s.textContent=(PD||Q('не выбрана — нажмите «Выбрать»','not chosen — press Choose'));
   return w.innerHTML;
@@ -1242,8 +1420,6 @@ async function cPick(name) {
     try { LS('portid', PID); } catch (e) {}
     try { await window.api.portSelect(PID); } catch (e) {}
     toast(Q('Порт установлен: ', 'Port installed: ') + (r.dir || '') + (r.exe ? ' · ' + r.exe : ''));
-    try { GSC.key = ''; } catch (e) {}   // новый порт — настройки сканируем заново
-    if (!isLarp) { try { go('gta'); } catch (e) {} toast(Q('Настройки этого портa уже в разделе «Настройки GTA»','Settings of this port are now in the "GTA settings" section')); }
   } catch (e) { toast(String((e && e.message) || e).slice(0, 200)); }
   finally { PBUSY = false; PLOG = ''; PPCT = 0; try { await pStat(); } catch (e) { gRender(); } }
 }

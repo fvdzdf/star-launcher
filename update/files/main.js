@@ -1476,6 +1476,26 @@ ipcMain.handle('pkv', (_, d, file, o) => { try { const p = path.join(portDirOf(d
   for(const k of Object.keys(o)){ const i=L.findIndex(l=>new RegExp('^\\s*'+esc(k)+'\\s*=').test(l));
    if(o[k]===null){ if(i>=0)L.splice(i,1); } else if(i>=0){ L[i]=k+'='+o[k]; } else L.push(k+'='+o[k]); }
   fs.mkdirSync(path.dirname(p),{recursive:true}); fs.writeFileSync(p,L.join('\r\n')+'\r\n'); return true; } catch(e){ return false; } });
+// ---- Настройки StarProject (F10): %APPDATA%\StarProject\data\<id>\settings.ini, куда игра пишет меню F10 ----
+function starprojectSettings(){ const root = path.join(app.getPath('appData'), 'StarProject', 'data'); let best = null, bm = 0;
+  try{ if(!fs.existsSync(root)) return null; for(const d of fs.readdirSync(root)){ const dir = path.join(root, d);
+    try{ if(fs.statSync(dir).isDirectory()){ for(const f of fs.readdirSync(dir)){ const fp = path.join(dir, f);
+      try{ if(/^settings\.ini$/i.test(f) && fs.statSync(fp).isFile()){ const mt = fs.statSync(fp).mtimeMs; if(!best || mt > bm){ best = fp; bm = mt; } } }catch(e2){} } }
+    } catch(e3){} } } catch(e){} return best; }
+function spParse(t){ const secs = []; let cur = null;
+  String(t).split(/\r?\n/).forEach(l => {
+    const h = l.match(/^\s*\[([^\]]+)\]\s*$/); if(h){ cur = { sec: h[1].trim(), keys: [] }; secs.push(cur); return; }
+    const kv = l.match(/^\s*([A-Za-z0-9_.]+)\s*=\s*(.*?)\s*$/); if(kv && cur) cur.keys.push({ k: kv[1], v: (kv[2]||'').trim() });
+  }); return secs; }
+ipcMain.handle('sp:get', () => { const p = starprojectSettings(); if(!p) return { ok: false };
+  try{ return { ok: true, file: p, secs: spParse(fs.readFileSync(p, 'utf8')) }; }catch(e){ return { ok: false, error: String((e && e.message) || e).slice(0,120) }; } });
+ipcMain.handle('sp:set', (_, key, value) => { try{ const p = starprojectSettings(); if(!p) return { ok: false, error: 'settings.ini не найдена' };
+  const L = fs.readFileSync(p, 'utf8').split(/\r?\n/); while(L.length && L[L.length-1] === '') L.pop();
+  const esc = s => String(s).replace(/[.*+?^${}()|[\\]/g, '\\$&');
+  let i = L.findIndex(l => new RegExp('^\s*' + esc(key) + '\s*=').test(l));
+  if(i >= 0) L[i] = key + '=' + value; else L.push(key + '=' + value);
+  fs.writeFileSync(p, L.join('\r\n') + '\r\n'); return { ok: true }; } catch(e){ return { ok: false, error: String((e && e.message) || e).slice(0,120) }; } });
+
 // ---- управление (bindings.ini) ----
 const stFile = () => path.join(app.getPath('userData'), 'star-launcher.json');
 const stGet = () => { try { return JSON.parse(fs.readFileSync(stFile(), 'utf8')); } catch (e) { return {}; } };
@@ -1488,7 +1508,7 @@ const BIND_DEFAULT = ['# Edit while the game is closed, or save for your next la
 function bindFile(d) {
   if (portOf() && portOf().bundle) { const b = typeof bundleMain === 'function' ? bundleMain() : ''; return path.join(b || '', 'bin', 'bindings.ini'); }
   const la = process.env.LOCALAPPDATA || '', pd = portDirOf(d);
-  if (portOf().bundle) return path.join(pd, 'bin', 'bindings.ini');   // встроенный порт читает бинды из binindings.ini
+  if (portOf().bundle) return path.join(pd, 'bin', 'bindings.ini');   // встроенный порт читает бинды из binindings.ini
   const c = [stGet().bindFile, path.join(pd, 'bindings.ini'), path.join(pd, 'target', 'release', 'bindings.ini'), path.join(la, 'victory', 'bindings.ini'), path.join(d, 'bindings.ini')].filter(Boolean);
   return c.find(f => fs.existsSync(f)) || path.join(la, 'victory', 'bindings.ini');
 }
@@ -1515,6 +1535,8 @@ function cfgScan(dir, depth) {
       const ext = path.extname(e.name).toLowerCase();
       const isKnown = /^(settings\.ini|options\.ini|victory-settings\.txt|launcher-cfg\.ini|gameconfig\.cfg)$/i.test(e.name);
       const isGen = (ext === '.ini' || ext === '.cfg' || ext === '.txt') && lv <= 2;
+      // служебные файлы — не настройки игры
+      if(/^(bindings|.*-ui)\.(ini)$/i.test(e.name) || /^extra-env\.txt$/i.test(e.name)) continue;
       if (!isKnown && !isGen) continue;
       let st; try { st = fs.statSync(p); } catch (e) { continue; }
       if (!st.isFile() || st.size > 2 * 1024 * 1024) continue;
