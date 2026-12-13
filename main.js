@@ -659,6 +659,10 @@ function scanGames(root, depth) {
 }
 ipcMain.handle('game:scan', (_, parent) => parent ? scanGames(parent, 3) : []);
 // проверка «это папка с игрой» для первого запуска (вопрос про папку перед входом)
+// Строгая проверка: exe должен лежать ровно в выбранной папке (ручная настройка).
+ipcMain.handle('game:strict', (_, d0) => { try { const err = gameCheck(d0); return err ? { ok:false, msg:err } : { ok:true }; } catch(e){ return {ok:false,msg:String((e&&e.message)||e)}; } });
+// Определяем папку игры внутри выбранной корневой папки.
+ipcMain.handle('dir:locate', (_, d0) => { try { const r = resolveGameDir(d0); if (!r) return { ok:false, msg:'В этой папке и в подпапках нет game_scarlett_master.exe' }; return { ok:true, dir:r }; } catch(e){ return {ok:false,msg:String((e&&e.message)||e)}; } });
 ipcMain.handle('game:check', (_, d0) => { try { const d = resolveGameDir(d0) || d0; const e = gameCheck(d); return e ? { ok: false, msg: e } : { ok: true }; } catch (e) { return { ok: false, msg: 'Не удалось проверить эту папку' }; } });
 // ручное указание папки с игрой: dir:pick возвращает выбранную папку, а resolveGameDir
 // сам находит в ней папку Game с game_scarlett_master.exe
@@ -1495,7 +1499,41 @@ function bindRead(d) {
   try { fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { if (l.trim().startsWith('#')) return; const m = l.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (m) vals[m[1]] = m[2]; }); } catch (e) {}
   return { file: f, vals };
 }
-ipcMain.handle('port:schema', async (_, d) => { try { const dir = (typeof d === 'string' ? d : '') || ''; if (!dir || !fs.existsSync(dir)) return { type: 'victory', keys: [] }; const out = []; for (const f of ['settings.ini','options.ini','victory-settings.txt','launcher-cfg.ini','gameconfig.cfg']) { try { const pp = path.join(dir, f); if (!fs.existsSync(pp)) continue; fs.readFileSync(pp,'utf8').split('\n').forEach(l => { const mm = l.match(/^\s*([A-Za-z0-9_]+)\s*=/); if (mm) out.push({ file: f, key: mm[1] }); }); } catch(e){} } if (out.length) return { type: 'generic', keys: out }; return { type: 'victory', keys: [] }; } catch (e) { return { type: 'error', msg: String((e && e.message) || e).slice(0,200) }; } });
+// Сканирование настроек порта: настройки лежат в любых *.ini/*.cfg внутри папки порта, не только в пяти известных именах.
+// Служебные/кэш-папки пропускаем; записи сразу содержат текущие значения — UI делает лишних чтений ноль.
+const CFG_SCAN_SKIP = new Set(['cache','data','saves','logs','temp','tmp','.git','.github','node_modules','__macosx','backups','shaders','dlss','fsr','shader-replace']);
+const CFG_NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_.\-]*\s*=\s*(.*)$/;
+function cfgScan(dir, depth) {
+  const found = new Map(); let files = 0;
+  const walk = (d, lv) => {
+    if (files >= 10 || !d || !fs.existsSync(d)) return;
+    let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) {
+      if (files >= 10) break;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { const nlow = e.name.toLowerCase(); const isJunkDir = /^(cargo|target|node_modules|.git|.vs|build|dist|temp|tmp)$/i.test(nlow) || /_(src|crates|apps)/.test(nlow); if (!CFG_SCAN_SKIP.has(nlow) && !isJunkDir && lv < 3) walk(p, lv + 1); continue; }
+      const ext = path.extname(e.name).toLowerCase();
+      const isKnown = /^(settings\.ini|options\.ini|victory-settings\.txt|launcher-cfg\.ini|gameconfig\.cfg)$/i.test(e.name);
+      const isGen = (ext === '.ini' || ext === '.cfg' || ext === '.txt') && lv <= 2;
+      if (!isKnown && !isGen) continue;
+      let st; try { st = fs.statSync(p); } catch (e) { continue; }
+      if (!st.isFile() || st.size > 2 * 1024 * 1024) continue;
+      const rel = path.relative(dir, p).split(path.sep).join('/');
+      let txt; try { txt = fs.readFileSync(p, 'utf8'); } catch (e) { continue; }
+      const entries = [];
+      for (const line of txt.split(/\r?\n/)) {
+        const m = CFG_NAME_RE.exec(line);
+        if (m && entries.length < 80) entries.push({ key: m[1].trim(), value: (m[2] || '').trim() });
+      }
+      if (entries.length) { files++; found.set(rel, { score: isKnown ? 0 : 1, file: rel, entries }); }
+    }
+  };
+  walk(dir, 0);
+  const list = [...found.values()].sort((a, b) => a.score - b.score);
+  const keys = []; for (const f of list) for (const e of f.entries) keys.push({ file: f.file, key: e.key, value: e.value });
+  return { type: 'generic', keys, files: list.map(f => f.file) };
+}
+ipcMain.handle('port:schema', async (_, d) => { try { const dir = (typeof d === 'string' ? d : '') || ''; if (!dir || !fs.existsSync(dir)) return { type: 'victory', keys: [] }; return cfgScan(dir); } catch (e) { return { type: 'error', msg: String((e && e.message) || e).slice(0, 200) }; } });
 ipcMain.handle('bind:read', (_, d) => bindRead(d));
 ipcMain.handle('bind:write', (_, d, o) => {
   try {

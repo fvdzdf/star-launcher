@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('api', {
   mail: b => ipcRenderer.invoke('mail', b),
   openPage: () => ipcRenderer.send('sys:pagefile'),
   dirPick: () => ipcRenderer.invoke('dir:pick'),
+  dirLocate: d => ipcRenderer.invoke('dir:locate', d),
+  gameStrict: d => ipcRenderer.invoke('game:strict', d),
   gameScan: d => ipcRenderer.invoke('game:scan', d),
   gameCheck: d => ipcRenderer.invoke('game:check', d),
   nearStatus: () => ipcRenderer.invoke('port:nearStatus'),
