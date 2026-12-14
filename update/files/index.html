@@ -622,7 +622,10 @@ var SP_OPTS = { frame_rate:['default','30','40','60'], desired_fps:['default','3
   taa:['default','0','1','2'], motion_blur:['default','off','on'],
   motion_blur_limit:['default','4','8','12','16','24','32'],
   motion_blur_scale:['default','0.25','0.5','0.75','1','1.5','2'], sync_interval:['default','1','2','3','4'],
-  graphics_quality_preset:['default','0','1','2','3'] };
+  graphics_quality_preset:['default','0','1','2','3'],
+  resolution:['1920x1080','2560x1440','3440x1440','3840x1200','3840x2160','5120x1440','1664x936','1280x720'],
+  first_person:['default','off','on'], frame_rate:['default','30','40','45','50','60','75','90','120','144','165','240'],
+  upscaler:['default','off','dlss','fsr','dittosr'], frame_generator:['default','dlss','fsr','mvfg','ditto'] };
 var SP_LB = { default:['По умолчанию','Default'], off:['Выкл','Off'], on:['Вкл','On'], boost:['Boost','Boost'],
   dlss:['NVIDIA DLSS','NVIDIA DLSS'], fsr:['AMD FSR','AMD FSR'], quality:['Качество','Quality'],
   balanced:['Баланс','Balanced'], performance:['Производительность','Performance'],
@@ -685,58 +688,16 @@ async function spSet(key, value){ SPCFG.userAt = Date.now(); var r = null;
   if(r && r.ok){ toast(Q('Сохранено: ','Saved: ') + key + ' = ' + value);
     await spLoad(true); gRender(); }
   else { toast(Q('Не удалось записать в settings.ini: ','Could not write to settings.ini: ') + ((r && r.error) || '') + Q('. В игре это меняется через F10.', '. In-game it is changed via F10.')); } }
-<<<<<<< HEAD
-// ===== Настройки: везде, где есть известный набор значений — выпадающий список со стрелкой =====
-var SP_OPTS = {
-  resolution: [['1920x1080','1920×1080 · Full HD'],['2560x1440','2560×1440 · 2K'],['3440x1440','3440×1440 · UWQHD'],['3840x1200','3840×1200 · 4K 16:10'],['3840x2160','3840×2160 · 4K UHD'],['5120x1440','5120×1440 · UW 5K'],['1664x936','1664×936 · 1.5K'],['1280x720','1280×720 · HD']],
-  frame_rate: [['30','30 FPS'],['40','40 FPS'],['45','45 FPS'],['50','50 FPS'],['60','60 FPS'],['75','75 FPS'],['90','90 FPS'],['120','120 FPS'],['144','144 FPS'],['165','165 FPS'],['240','240 FPS']],
-  upscaler: [['off','Выключен'],['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['dittosr','DittoSR']],
-  upscaler_mode: [['auto','Авто'],['native','Нативное (только сглаживание)'],['quality','Качество'],['balanced','Баланс'],['performance','Производительность'],['ultra quality','Ультра качество'],['ultra performance','Максимум производительности']],
-  upscaler_sharpening: [['off','Выключено'],['0.1','0.1'],['0.2','0.2'],['0.3','0.3'],['0.4','0.4'],['0.5','0.5'],['0.6','0.6'],['0.7','0.7'],['0.8','0.8'],['0.9','0.9'],['1','1 (макс)']],
-  texture_detail: [['full','Полная (как на консоли)'],['1 level down','На уровень ниже'],['2 levels down','На два уровня ниже']],
-  taa: [['0','Выключено'],['1','1'],['2','2']],
-  motion_blur: [['on','Включено'],['off','Выключено']],
-  motion_blur_limit: [['4','4'],['8','8'],['12','12'],['16','16'],['24','24'],['32','32']],
-  first_person: [['off','Выключено'],['on','Включено']],
-  frame_generation: [['off','Выключено'],['2x','2x'],['3x','3x'],['4x','4x'],['5x','5x'],['6x','6x']],
-  frame_generator: [['dlss','NVIDIA DLSS'],['fsr','AMD FSR'],['mvfg','MVFG'],['ditto','DittoSR']],
-  reflex: [['off','Выключено'],['on','Включено'],['boost','Включено + разгон']]
-};
-function spOptList(k){ return SP_OPTS[String(k).toLowerCase()] || null; }
-// Выпадающий список: известные значения + текущее (если его ещё нет в списке, оно показывается первым).
-// Обработчик для «своего» порта: пишет через gScheSet по data-file/data-k.
-function gSelC(el){ gScheSet(el.dataset.file, el.dataset.k, el.value); }
-// Универсальный конструктор выпадающего списка (стрелка рисуется стандартной CSS-темой).
-function spOptSel(k, v, setExpr, extraAttrs){
-  var opts = spOptList(k) || [], cur = String(v == null ? '' : v), ci = -1;
-  for(var i=0;i<opts.length;i++) if(opts[i][0].toLowerCase()===cur.toLowerCase()){ci=i;break;}
-  var html = '<select data-k="' + escH(k) + (extraAttrs || '') + '" onchange="' + setExpr + '">';
-  if(ci<0 && cur!=='') html += '<option value="' + escH(cur) + '" selected>«' + escH(cur) + '» (текущее)</option>';
-  for(var j=0;j<opts.length;j++){ var sel=(ci===j)||(ci<0&&cur===''&&j===0);
-    html += '<option value="' + escH(opts[j][0]) + '"' + (sel?' selected':'') + '>' + opts[j][1] + '</option>'; }
-  return html + '</select>';
-}
-
-function spRow(kv){ var k = kv.k, v = String(kv.v == null ? '' : v), e = escH(k), ctl;
-  if(/^(low|medium|high|ultra)$/i.test(v) && /quality|detail|preset|level|mode/i.test(k)){
-=======
 function spRow(kv){ var k = kv.k, v = String(kv.v == null ? '' : kv.v), e = escH(k), ctl;
   if(!(ctl = spOptCtl(k, v)) && /^(low|medium|high|ultra)$/i.test(v)){
->>>>>>> f9e0280a0 (v1.3.0: настройки Port 2.0 — выпадающие списки для всех параметров совместимости, кнопка «Автонастройки» по железу (CPU/RAM/GPU+VRAM), раздел «Инструкция»; IPC sp:auto)
+
     var lb = { low:'Низкий', medium:'Средний', high:'Высокий', ultra:'Ультра' };
     ctl = '<div class="seg" style="flex-wrap:wrap">' + ['default','low','medium','high','ultra'].map(function(o){
       return '<button class="' + (v.toLowerCase() === o ? 'on' : '') + '" data-k="' + e + '" data-o="' + o + '" onclick="spBtnC(this)">' + lb[o] + '</button>'; }).join('') + '</div>';
-<<<<<<< HEAD
-  } else if(spOptList(k)) {
-    ctl = spOptSel(k, v, 'spSelC(this)');
-  } else if(/^(true|false)$/i.test(v)){
-    ctl = '<select data-k="' + e + '" onchange="spSelC(this)"><option value="true"' + (v.toLowerCase() === 'true' ? ' selected' : '') + '>' + Q('Вкл','On') + '</option><option value="false"' + (v.toLowerCase() !== 'true' ? ' selected' : '') + '>' + Q('Выкл','Off') + '</option></select>';
-  } else if(/^[-+]?\d+(?:\.\d+)?$/.test(v)){
-=======
   } else if(!ctl && /^(true|false)$/i.test(v)){
     ctl = '<select data-k="' + e + '" onchange="spSelC(this)"><option value="true"' + (v.toLowerCase() === 'true' ? ' selected' : '') + '>' + Q('Вкл','On') + '</option><option value="false"' + (v.toLowerCase() !== 'true' ? ' selected' : '') + '>' + Q('Выкл','Off') + '</option></select>';
   } else if(!ctl && v.trim() !== '' && v.replace(/[0-9.eE+-]/g, '').length === 0){
->>>>>>> f9e0280a0 (v1.3.0: настройки Port 2.0 — выпадающие списки для всех параметров совместимости, кнопка «Автонастройки» по железу (CPU/RAM/GPU+VRAM), раздел «Инструкция»; IPC sp:auto)
+
     ctl = '<input type="number" step="any" data-k="' + e + '" style="width:80px" value="' + escH(v) + '" onchange="spSelC(this)">';
   } else {
     ctl = '<input type="text" data-k="' + e + '" style="min-width:120px;max-width:240px" value="' + escH(v) + '" placeholder="..." onchange="spSelC(this)">';

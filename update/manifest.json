@@ -1,11 +1,11 @@
 {
  "version": "1.3.0",
- "notes": "Настройки Port 2.0: выпадающие списки вместо текстовых полей, кнопка «Автонастройки» по железу (CPU/ОЗУ/GPU+VRAM), раздел «Инструкция»",
+ "notes": "Настройки Port 2.0: выпадающие списки для всех параметров, кнопка «Автонастройки» по железу (CPU/ОЗУ/GPU+VRAM), раздел «Инструкция»; исправлены конфликты слияния",
  "files": [
   {
    "p": "index.html",
-   "sha": "5b8e44c636d3ca6e2c9fa9cd5811d8302d991d4084a7e8e7288a2803819d7f21",
-   "size": 786687
+   "sha": "ebbffeac307fb3a653c5e817746f65e17f68253b3fd5135a1c7e31177bffe75d",
+   "size": 782324
   },
   {
    "p": "main.js",
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "GF3d4geeavLXDWkjiLtisRm/F4csoXVcEyyDbGgpRXYrR/bnsPsstQDxkN3hwXtE2j4VqGhDzNZ1I6rlPXqBCA=="
+ "sig": "Kjn8WAu2Iof4XCjxrlznyMQtpyD48L6wpK45LgNpeRjnoHt7RG6pIV93hHjV4HaBmYXHeyuuwbdSa2yUOwpzCQ=="
 }
