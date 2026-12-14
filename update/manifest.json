@@ -1,21 +1,21 @@
 {
  "version": "1.3.0",
- "notes": "Настройки Star Project теперь везде выпадающие списки со стрелками (разрешение, FPS, апскейлеры, текстуры, TAA и т.д.) — вместо текстовых полей; исправлена ошибка: в полях ввода вместо значений показывались имена параметров; синхронизация с игрой через settings.ini порта",
+ "notes": "Настройки Port 2.0: выпадающие списки вместо текстовых полей, кнопка «Автонастройки» по железу (CPU/ОЗУ/GPU+VRAM), раздел «Инструкция»",
  "files": [
   {
    "p": "index.html",
-   "sha": "9acce7d7987b05d7eb85a4ef0f11288c6cd43d89154facf88bc0c6c924117353",
-   "size": 775862
+   "sha": "5b8e44c636d3ca6e2c9fa9cd5811d8302d991d4084a7e8e7288a2803819d7f21",
+   "size": 786687
   },
   {
    "p": "main.js",
-   "sha": "e12418ebc0ebc2140d2621c7fb0ea04e9c982d8132fc780774fd66d470d88ed3",
-   "size": 124281
+   "sha": "4a3d05a9e23799e5ecb2900a47fbd8108b03d75ba5ba7395c5f3763efc348b55",
+   "size": 123489
   },
   {
    "p": "preload.js",
-   "sha": "a03d9b93212fde03bcdeea3293a6408daf9a13f9cf2619b9c707a657bf194be0",
-   "size": 4235
+   "sha": "38910f4dddf5794c15fdf17fddbfe39123cafe23b240705579609275ad6823ca",
+   "size": 4287
   },
   {
    "p": "uninstall.html",
@@ -128,5 +128,5 @@
    "size": 1412
   }
  ],
- "sig": "z0t7Y+V4tZkr0n7k2sZq3Gb5W58YlyEMRk+3Lz1GcYEQ6B31W9ja5Dm+wDje91a2zUjyOxoUpZ/kaXUXA2PmBA=="
+ "sig": "GF3d4geeavLXDWkjiLtisRm/F4csoXVcEyyDbGgpRXYrR/bnsPsstQDxkN3hwXtE2j4VqGhDzNZ1I6rlPXqBCA=="
 }

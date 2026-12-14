@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('api', {
   pkv: (d, f, o) => ipcRenderer.invoke('pkv', d, f, o),
   spGet: () => ipcRenderer.invoke('sp:get'),
   spSet: (k, v) => ipcRenderer.invoke('sp:set', k, v),
+  spAuto: (o) => ipcRenderer.invoke('sp:auto', o),
   larpSet: (d, k, v) => ipcRenderer.invoke('larp:set', d, k, v),
   larpApply: d => ipcRenderer.invoke('larp:apply', d),
   portCustomClear: () => ipcRenderer.invoke('port:customclear'),

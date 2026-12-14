@@ -269,7 +269,7 @@ ipcMain.handle('gta:apply', (_, cfg, d0) => {   // cfg — настройки л
     // Применяем к реальному файлу настроек порта — чтобы игра увидела то, что игрок менял в лаунчере.
     const P = portOf();
     try {
-      if (P.bundle) {   // Star Project: options.ini рядом с exe порта
+      if (P.bundle) {   // Port 2.0: options.ini рядом с exe порта
         const ini = bundleIni('options.ini');
         if (ini && fs.existsSync(ini)) {
           let t = fs.readFileSync(ini, 'utf8').split('\n');
@@ -401,45 +401,11 @@ async function ensureRuntimes() {
 const crypto = require('crypto'), os = require('os');
 const { exec, execFile } = require('child_process');
 const GAME_EXE = 'game_scarlett_master.exe';
-// Порты. Star Project встроен в установщик (resources/port-files) и работает сразу.
+// Порты. Port 2.0 встроен в установщик (resources/port-files) и работает сразу.
 // LarpCity — второй порт: архив лежит в port-files, при установке распаковывается РЯДОМ с папкой игры,
 // в папку ..\LarpCity. Игрок выбирает порт в настройках GTA, лаунчер запускает выбранный.
 const PORTS = {
-  starport: { id: 'starport', name: 'Star Project', desc: 'Встроен в лаунчер: графика VIctory, меню F10, готов к запуску', dir: '', file: '', url: '', altUrl: '', sha256: '', launch: null, check: [], menu: false, bundle: true, win: 'starproject.exe' },
-  larp: {
-    id: 'larp', name: 'LarpCity', desc: 'Отдельный порт: ставится рядом с папкой игры, F10 — настройки, F9 — оверлей',
-    dir: 'LarpCity', file: '', pkg: 'larp-port',
-    url: '', altUrl: '',
-    sha256: '',
-    dirs: ['cache', 'data'],
-    launch: null, check: ['bin/larp.exe'], menu: false, bundle: false, win: 'larp.exe', bin: 'bin/larp.exe',
-    // Запуск без консоли cmd: сразу bin\larp.exe с параметрами, которые обычно передавали .bat-файлы порта.
-    build: ({ pd, gd, st }) => {
-      const sS = String(st && st.larp_xbox).toLowerCase() === 's';
-      const pad = !!(st && st.larp_pad);
-      return {
-        exe: path.join(pd, 'bin', 'larp.exe'),
-        args: ['run', path.join(gd, GAME_EXE), '--console', sS ? 'series-s' : 'series-x', '--execute'],
-        cwd: pd,
-        env: {
-          LARP_GAME_DIR: gd,
-          LARP_DATA_DIR: path.join(pd, 'data'),
-          LARP_CACHE_DIR: path.join(pd, 'cache'),
-          LARP_DLSS_PATH: path.join(pd, 'bin', 'dlss'),
-          LARP_FSR_PATH: path.join(pd, 'bin', 'fsr'),
-          LARP_SHADER_REPLACE: path.join(pd, 'bin', 'shader-replace'),
-          LARP_CONTROLS: pad ? 'pad' : 'mnk',
-          LARP_CONTROLS_INI: path.join(pd, 'controls.ini'),
-          LARP_PROMPTS: pad ? 'xbox' : 'keys',
-          LARP_MOUSE_CAMERA: 'direct',
-          LARP_KEYBOARD_DRIVING: '1',
-          LARP_VEHICLE_AUTO_CENTER: '0',
-          LARP_DISPLAY_MODE: 'borderless',
-          LARP_PRELOAD_THREADS: 'high'
-        }
-      };
-    }
-  }
+  starport: { id: 'starport', name: 'Port 2.0', desc: 'Встроен в лаунчер: графика VIctory, меню F10, готов к запуску', dir: '', file: '', url: '', altUrl: '', sha256: '', launch: null, check: [], menu: false, bundle: true, win: 'starproject.exe' },
 };
 let activePort = 'starport', portInit = false;
 // Папка добавленного вручную порта (кнопка «Добавить порт»). Один слот: держим отдельно от PORTS.
@@ -449,7 +415,7 @@ function customPort() {
   const d = customDir();
   if (!d || !fs.existsSync(d)) return null;
   const larp = fs.existsSync(path.join(d, 'bin', 'larp.exe'));
-  if (larp) return Object.assign({}, PORTS.larp, { id: 'custom', dir: d, custom: true });
+  if (larp) return null; // LarpCity больше не поддерживается
   const f = findLaunchFile(d, 3);
   if (!f) return null;
   return { id: 'custom', name: path.basename(d) || 'Свой порт', desc: 'Добавлен вручную: ' + d, dir: d, custom: true,
@@ -468,7 +434,7 @@ const portValid = (P, dir) => { try { const pr = portProbe(P); return !!dir && p
 const portFileOf = P => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.file);
 // Порт может лежать папкой (P.pkg) — тогда архив не нужен, копируем готовые файлы.
 const portPkgOf = P => P && P.pkg ? path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', P.pkg) : '';
-// Star Project уже лежит внутри установщика (resources/port-files): папку рядом с игрой не создаём.
+// Port 2.0 уже лежит внутри установщика (resources/port-files): папку рядом с игрой не создаём.
 const bundleRoot = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'star-port');
 const bundleMain = () => { const n = nearDir(); if (n) return n; return path.join(bundleRoot(), 'port-main'); };
 const psq = s => String(s).replace(/'/g, "''");
@@ -813,7 +779,7 @@ const portInstallRun = async (d, customDir) => {
   const why = d ? gameCheck(d) : '';   // без папки игры проверять нечего: larp спросит место установки сам
   if (why) return { ok: false, msg: why };
   if (portBusy) return { ok: false, msg: 'уже идёт установка' };
-  const P = portOf(); if (P.bundle) return { ok: true, msg: 'Star Project уже встроен в лаунчер' };
+  const P = portOf(); if (P.bundle) return { ok: true, msg: 'Port 2.0 уже встроен в лаунчер' };
   if (!P.launch && !P.pkg && !P.file) return { ok: false, msg: 'порт ' + P.name + ' ещё не настроен в main.js (PORTS)' };
   portBusy = true;
   // Папка игры: из аргумента; если не пришла — берём сохранённую рядом с игрой (near_dir),
@@ -886,7 +852,7 @@ ipcMain.handle('port:installWithChoice', (_, id, d) => {
   return portInstallRun(d || '', null); // null означает показать диалог выбора
 });
 // ---- настройки лаунчера → порт LarpCity: пишем в data\<ID>\settings.ini, который читает сам порт ----
-// Разрешение, частота кадров и консоль выбираются в лаунчере и попадают в игру, а не только в Star Project.
+// Разрешение, частота кадров и консоль выбираются в лаунчере и попадают в игру, а не только в Port 2.0.
 function larpTitleDir(pd, gd) {
   const base = path.join(pd, 'data'); fs.mkdirSync(base, { recursive: true });
   // Папка с уже существующими настройками (её создаёт сам порт после первого запуска) — самый точный признак
@@ -1060,7 +1026,6 @@ async function askPortPlace(gd, name) {
 // Список портов для экрана «Добавить порт»: что можно поставить из архива и что уже стоит.
 ipcMain.handle('port:catalog', () => {
   const out = [
-    { id: 'larp', name: 'LarpCity', desc: 'Открытый порт GTA VI (Rust). Ставится из архива .zip с bin\\larp.exe.', need: 'zip' },
     { id: 'custom', name: 'Другой порт', desc: 'Любой скачанный порт с .exe или .cmd запуском.', need: 'zip' }
   ];
   let cur = ''; try { const s = stGet(); if (s && s.custom_dir) cur = String(s.custom_dir); } catch (e) {}
@@ -1495,6 +1460,19 @@ ipcMain.handle('sp:set', (_, key, value) => { try{ const p = starprojectSettings
   let i = L.findIndex(l => new RegExp('^\s*' + esc(key) + '\s*=').test(l));
   if(i >= 0) L[i] = key + '=' + value; else L.push(key + '=' + value);
   fs.writeFileSync(p, L.join('\r\n') + '\r\n'); return { ok: true }; } catch(e){ return { ok: false, error: String((e && e.message) || e).slice(0,120) }; } });
+// Авто настройки: одна запись сразу всех ключей в settings.ini (как sp:set, но пакетом).
+ipcMain.handle('sp:auto', (_, keys) => { try{ const p = starprojectSettings(); if(!p) return { ok:false, error:'settings.ini не найдена' };
+  const NL = String.fromCharCode(10), CR = String.fromCharCode(13);
+  let L = fs.readFileSync(p, 'utf8').split(NL).map(x => x.trimEnd()); while(L.length && L[L.length-1] === '') L.pop();
+  let n = 0;
+  for(const [k, val] of Object.entries(keys || {})){
+    if(typeof k !== 'string' || k.length < 1 || k.length > 64 || !/^[A-Za-z0-9_. -]+$/.test(k)) continue;
+    const i = L.findIndex(l => { const q = l.split('='); return q.length > 1 && q[0].trim() === k; });
+    if(i >= 0){ L[i] = k + '=' + String(val); } else { L.push(k + '=' + String(val)); }
+    n++;
+  }
+  const sep = CR + NL;
+  fs.writeFileSync(p, L.join(sep) + sep); return { ok:true, count:n }; } catch(e){ return { ok:false, error: String((e && e.message) || e).slice(0,120) }; } });
 
 // ---- управление (bindings.ini) ----
 const stFile = () => path.join(app.getPath('userData'), 'star-launcher.json');
