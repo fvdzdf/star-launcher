@@ -77,5 +77,8 @@ contextBridge.exposeInMainWorld('api', {
   mpInstall: () => ipcRenderer.invoke('mp:install'),
   mpCreate: (room, port) => ipcRenderer.invoke('mp:create', room, port),
   mpJoin: (host, port, name) => ipcRenderer.invoke('mp:join', host, port, name),
-  mpLeave: () => ipcRenderer.invoke('mp:leave')
+  mpLeave: () => ipcRenderer.invoke('mp:leave'),
+  mpSaveAvatar: (b) => ipcRenderer.invoke('mp:saveAvatar', b),
+  mpReady: (on) => ipcRenderer.invoke('mp:ready', on),
+  mpNetInfo: () => ipcRenderer.invoke('mp:netinfo')
 });
