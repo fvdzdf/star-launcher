@@ -72,5 +72,10 @@ contextBridge.exposeInMainWorld('api', {
   uninstall: o => ipcRenderer.invoke('uninstall:run', o),
   uninstallClose: () => ipcRenderer.send('uninstall:close'),
   gtaInfo: () => ipcRenderer.invoke('gta:info'),
-  gtaApply: c => ipcRenderer.invoke('gta:apply', c)
+  gtaApply: c => ipcRenderer.invoke('gta:apply', c),
+  mpStatus: () => ipcRenderer.invoke('mp:status'),
+  mpInstall: () => ipcRenderer.invoke('mp:install'),
+  mpCreate: (room, port) => ipcRenderer.invoke('mp:create', room, port),
+  mpJoin: (host, port, name) => ipcRenderer.invoke('mp:join', host, port, name),
+  mpLeave: () => ipcRenderer.invoke('mp:leave')
 });

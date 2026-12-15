@@ -343,7 +343,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
    <div class="lbl" data-t="x_modes"></div><div id="srvs" hidden></div>
     <div class="modes">
      <div class="mode story" onclick="playStory()"><div class="mbg"></div><div class="mbody"><h3 data-t="x_story"></h3><p data-t="x_storyd"></p><button class="btn" data-t="play" onclick="event.stopPropagation();playStory()"></button></div></div>
-     <div class="mode soon"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div><div class="msoon"><b data-t="x_soon"></b></div></div>
+     <div class="mode mp2" style="cursor:pointer" onclick="mpOpen()" title="Мультиплеер"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div></div>
     <div class="donplate" title="Донат на развитие Port 2.0" onclick="window.api?.open('https://www.donationalerts.com/r/star_project')"><div class="dpglow"></div><div class="dpic">💜</div><b data-t="x_don"></b></div>
     </div></div>
   <div class="pg" id="p-srv"></div>
@@ -1665,6 +1665,91 @@ async function pickPort(pc){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
 })();
+</script>
+
+<script>
+// ===== Мультиплеер: комнаты до 5 человек (хост + 4 гостя) =====
+var _mpT = null;
+function mpClose(){ if(_mpT){ clearInterval(_mpT); _mpT = null; } try{ mdlClose(); }catch(e){} }
+async function mpFetch(){ try{ return await window.api.mpStatus(); } catch(e){ return { installed:false, state:null }; } }
+
+function mpStatusHtml(st){
+  if(!st) return '<div style="opacity:.6">Комната ещё не запущена. Создайте свою или подключитесь к другу.</div>';
+  var s = st.status || '';
+  var col = (s === 'listening' || s === 'connected') ? '#5bd978' : (s === 'connecting' ? '#ffb02e' : (s === 'error' ? '#ff5c5c' : '#8a8a8a'));
+  var h = '<div id="mpst"><b style="color:' + col + '">' + escH((st.mode || '').toUpperCase() + ' — ' + s) + '</b>';
+  if(st.room) h += ' · комната: ' + escH(st.room);
+  if(st.port) h += ' · порт: ' + parseInt(st.port);
+  var pl = st.players || [];
+  for(var i = 0; i < pl.length; i++){
+    var p = pl[i];
+    h += '<div style="font-size:12px;opacity:.85;margin-top:4px">' + escH(p.name || '?') + ' — пинг ' + (p.lat | 0) + ' мс</div>';
+  }
+  if(st.err) h += '<div style="color:#ff5c5c;font-size:12px;margin-top:6px">' + escH(st.err) + '</div>';
+  return h + '</div>';
+}
+
+async function mpOpen(){
+  if(_mpT){ clearInterval(_mpT); _mpT = null; }
+  var info = await mpFetch();
+  if(!info.installed){
+    mdl('<h3>Мультиплеер</h3>'
+      + '<p>Модуль мультиплеера встроен в лаунчер, но остаётся скрытым, пока не установлен. Нажмите «Установить» — он распакуется на компьютер и будет готов к работе. В комнате до 5 человек: хост + 4 гостя. Для игры через интернет за NAT — Tailscale.</p>'
+      + '<div style="margin-top:12px"><button class="btn g" onclick="mpDoInstall()">Установить</button> <button class="lnk" onclick="mpClose()">Закрыть</button></div>');
+    return;
+  }
+  var st = info.state || null;
+  var roomV = (st && st.room) ? escH(st.room) : 'Star Room';
+  var portV = escH(String((st && st.port) || 27015));
+  mdl('<h3>Мультиплеер — комнаты до 5 человек</h3>'
+    + '<div id="mpst">' + mpStatusHtml(st) + '</div>'
+    + '<div style="height:14px"></div>'
+    + '<b>Создать комнату</b><br>'
+    + 'Название: <input type="text" id="mpr" value="' + roomV + '" style="width:250px"><br>'
+    + 'Порт: <input type="number" id="mpp" value="' + portV + '" style="width:110px"><br>'
+    + '<div style="margin-top:8px"><button class="btn g" onclick="mpCreate()">Создать</button></div><br>'
+    + '<b>Подключиться к чужой комнате</b><br>'
+    + 'Адрес (IP или Tailscale 100.x.y.z): <input type="text" id="mph" style="width:250px"><br>'
+    + 'Порт: <input type="number" id="mhp" value="' + portV + '" style="width:110px"> Имя: <input type="text" id="mpn" value="Игрок" style="width:150px"><br>'
+    + '<div style="margin-top:8px"><button class="btn g" onclick="mpJoin()">Подключиться</button> '
+    + ((st && (st.mode === 'host' || st.status === 'connected')) ? '<button class="lnk" style="color:#ff5c5c" onclick="mpLeave()">Закрыть сессию</button>' : '')
+    + '</div><br>'
+    + '<details><summary style="cursor:pointer"><b>Tailscale — как подключить друга</b></summary><ol style="font-size:13px;line-height:1.6">'
+    + '<li>Вы: установите Tailscale (tailscale.com/download), войдите через Google-аккаунт.</li>'
+    + '<li>Вы: в трее значок Tailscale → скопируйте свой IP (начинается с 100.x.y.z) и отправьте другу любым мессенджером.</li>'
+    + '<li>Друг: установит Tailscale и войдёт в ту же сеть (тот же аккаунт или принятое приглашение).</li>'
+    + '<li>Друг: у вас «Мультиплеер» → «Подключиться к чужой комнате»: адрес = скопированный IP, порт — 27015.</li>'
+    + '</ol></details>'
+    + '<br><button class="lnk" onclick="mpClose()">Закрыть</button>');
+  _mpT = setInterval(function(){
+    mpFetch().then(function(i2){ var el = document.getElementById('mpst'); if(el) el.innerHTML = mpStatusHtml(i2.state); });
+  }, 2000);
+}
+
+async function mpDoInstall(){
+  try{
+    var r = await window.api.mpInstall();
+    if(r && r.ok){ mdl('<h3>Установлено</h3><p>Модуль мультиплеера распакован и готов. Откройте «Мультиплеер» ещё раз — можно создавать комнаты или подключаться.</p>'); }
+    else { mdl('<h3>Ошибка</h3><p>' + escH((r && r.error) || 'Неизвестная ошибка') + '</p>'); }
+  }catch(e){ mdl('<h3>Ошибка</h3><p>' + escH(String(e)) + '</p>'); }
+}
+
+async function mpCreate(){
+  var room = (document.getElementById('mpr') || {}).value, port = parseInt((document.getElementById('mpp') || {}).value) || 27015;
+  var r = await window.api.mpCreate(room, port);
+  if(r && r.ok){ mdl('<h3>Комната создана</h3><p>Сессия запущена на порту ' + port + '. Отправьте другу свой Tailscale IP и этот порт — в комнату могут зайти до 4 друзей.</p>'); }
+  else { mdl('<h3>Ошибка</h3><p>Не удалось создать комнату. Проверьте порт (1024–65535) и свободен ли он.</p>'); }
+}
+
+async function mpJoin(){
+  var host = (document.getElementById('mph') || {}).value, port = parseInt((document.getElementById('mhp') || {}).value) || 27015;
+  var name = (document.getElementById('mpn') || {}).value || 'Игрок';
+  if(!host){ mdl('<h3>Ошибка</h3><p>Введите адрес хоста.</p>'); return; }
+  var r = await window.api.mpJoin(host, port, name);
+  if(r && r.ok){ mpOpen(); } else { mdl('<h3>Ошибка</h3><p>Не удалось запустить подключение.</p>'); }
+}
+
+function mpLeave(){ window.api.mpLeave(); setTimeout(mpOpen, 500); }
 </script>
 
 </body></html>

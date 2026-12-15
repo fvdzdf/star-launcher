@@ -19,7 +19,7 @@ if (process.argv[2] === '--genkey') {
 const version = process.argv[2], notes = process.argv[3] || '';
 if (!/^\d+\.\d+\.\d+$/.test(version || '')) { console.error('Использование: node tools/make-update.js 1.0.3 "что нового"'); process.exit(1); }
 fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify({ version }));
-const list = ['index.html', 'main.js', 'preload.js', 'uninstall.html', 'update.html', 'fx.js', 'electric-logo.js', 'version.json', 'build/icon.png'];
+const list = ['index.html', 'main.js', 'preload.js', 'uninstall.html', 'update.html', 'fx.js', 'electric-logo.js', 'version.json', 'build/icon.png', 'port-files/mp-tool/mp-session.exe'];
 const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else list.push(path.relative(root, p).replace(/\\/g, '/')); } };
 walk(path.join(root, 'assets'));
 fs.rmSync(out, { recursive: true, force: true });
