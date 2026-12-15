@@ -1,21 +1,21 @@
 {
- "version": "1.3.0",
- "notes": "Настройки Port 2.0: выпадающие списки для всех параметров, кнопка «Автонастройки» по железу (CPU/ОЗУ/GPU+VRAM), раздел «Инструкция»; исправлены конфликты слияния",
+ "version": "1.4.1",
+ "notes": "Новое изображение для карточки мультиплеера; исправления соединения в мультиплеере (стабильный вход, без переподключений)",
  "files": [
   {
    "p": "index.html",
-   "sha": "ebbffeac307fb3a653c5e817746f65e17f68253b3fd5135a1c7e31177bffe75d",
-   "size": 782324
+   "sha": "19943284f3fae9c97a40ee218a9bff8e9e092a889a586a9f21cfa3fc406b97ef",
+   "size": 800873
   },
   {
    "p": "main.js",
-   "sha": "4a3d05a9e23799e5ecb2900a47fbd8108b03d75ba5ba7395c5f3763efc348b55",
-   "size": 123489
+   "sha": "06b44167d5e139bdf05776e114fee0373a0e46a3896bc6932d77d3b1d5a74710",
+   "size": 130240
   },
   {
    "p": "preload.js",
-   "sha": "38910f4dddf5794c15fdf17fddbfe39123cafe23b240705579609275ad6823ca",
-   "size": 4287
+   "sha": "ca3a26c045b603f15b26ab2974c81e8b10ae9da54aa62e27c379bbedd900d48b",
+   "size": 4773
   },
   {
    "p": "uninstall.html",
@@ -39,13 +39,18 @@
   },
   {
    "p": "version.json",
-   "sha": "40e2497240f20d5a2503c8878608960b1205cdcb92c8612f80c9e5ffeec23bc7",
+   "sha": "8ab1ab0632811f253052ef54ab382b74db22a5cce42fc1bb09f84be284dd8fb3",
    "size": 19
   },
   {
    "p": "build/icon.png",
    "sha": "dc781b29b072da47ddbc57a9debb56f06aaeeb7d6b4743498a6b9f441b275d87",
    "size": 172643
+  },
+  {
+   "p": "port-files/mp-tool/mp-session.exe",
+   "sha": "d292cf8f35d3355f1adaecdf252b32134922e3ad80c908afacf41b3cca1851fb",
+   "size": 18432
   },
   {
    "p": "assets/brand/game-loading.jpg",
@@ -59,8 +64,8 @@
   },
   {
    "p": "assets/buttons/multiplayer.jpg",
-   "sha": "e8d43623d2a758a6cc8c61aab67d6bce9db6c95919e7fc5bc79b6b31b0acbca4",
-   "size": 115961
+   "sha": "691e80ab5810e4278165ab8a189c8bc9e010f37be3a3b37543f0dc45e562d4e6",
+   "size": 375118
   },
   {
    "p": "assets/buttons/story.jpg",
@@ -103,6 +108,11 @@
    "size": 8019
   },
   {
+   "p": "assets/menu/multiplayer.svg",
+   "sha": "7f2525e6fd9262cc81e6b9085eea8d79567a7b2871fdc971d8e61fc87aec2374",
+   "size": 339
+  },
+  {
    "p": "assets/menu/news.svg",
    "sha": "a8e1568959fbdfb2ef2f19858ffb0a4b00f745274408dec08d0e0b5eebb51105",
    "size": 8014
@@ -128,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "Kjn8WAu2Iof4XCjxrlznyMQtpyD48L6wpK45LgNpeRjnoHt7RG6pIV93hHjV4HaBmYXHeyuuwbdSa2yUOwpzCQ=="
+ "sig": "+8Mgea45BHwCXSEy8dBa3XNqgPRb+G3rQT7xgE+Q8M2BDKPCKSGLm4kiN+R70UJnPdCr0oiIOpzTQjet39T5CQ=="
 }

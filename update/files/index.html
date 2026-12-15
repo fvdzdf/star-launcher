@@ -205,6 +205,7 @@ textarea{width:100%;min-height:120px;resize:vertical;background:rgba(255,255,255
 .mbody{position:absolute;left:22px;right:22px;bottom:22px;display:flex;flex-direction:column;gap:6px}
 .mbody h3{font-size:26px}.mbody p{color:#ccc}.mbody .btn{margin-top:10px;align-self:flex-start;padding:12px 30px}
 .mode.soon{cursor:default}.mode.soon .mbg{background-image:url("assets/buttons/multiplayer.jpg"),var(--img);background-size:cover;background-position:50% 30%;filter:blur(16px) brightness(.7);transform:scale(1.2)}
+.mode.mp2 .mbg{background-image:url("assets/buttons/multiplayer.jpg"),var(--img);background-size:cover;background-position:50% 46%;filter:brightness(.82) saturate(1.12);transition:transform .5s}.mode.mp2:hover .mbg{transform:scale(1.06)}
 .mode.soon .mbody{filter:blur(4px);opacity:.75}
 .msoon{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
 .donplate{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:14px;padding:15px 22px;border-radius:16px;cursor:pointer;user-select:none;overflow:hidden;background:linear-gradient(135deg,rgba(28,72,190,.45),rgba(16,42,120,.28) 55%,rgba(28,72,190,.4));border:1px solid rgba(110,160,255,.4);box-shadow:0 14px 38px rgba(4,12,48,.5),inset 0 1px 0 rgba(150,190,255,.28);backdrop-filter:blur(18px) saturate(1.4);transition:transform .2s ease,border-color .2s,box-shadow .2s}
@@ -306,6 +307,27 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 #lv.err .lv-d{display:block}#lv.err .lv-bar{display:none}#lv.err .lv-t{color:#ff9d8f}
 .btn.hot{position:relative;animation:hotpulse 1.3s ease-in-out infinite}
 @keyframes hotpulse{0%,100%{box-shadow:0 0 6px rgba(255,170,40,.3)}50%{box-shadow:0 0 0 2px rgba(255,190,60,.5),0 0 20px rgba(255,170,40,.7)}}
+/* --- лобби мультиплеера --- */
+.mp-portbox{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:rgba(20,26,40,.85);border:1px solid rgba(90,140,200,.35);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.mp-portbox b{font-size:17px;color:#7cc4ff;letter-spacing:.5px}
+.mp-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(40,50,70,.8);border:1px solid rgba(120,150,200,.3);border-radius:8px;padding:5px 10px;font-size:13px;color:#b9c6da;cursor:pointer}
+.mp-chip:hover{border-color:#7cc4ff}
+.mp-lobby{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.mp-slot{width:150px;min-height:120px;background:rgba(18,24,38,.9);border:1px solid rgba(90,130,190,.25);border-radius:10px;padding:10px;text-align:center}
+.mp-slot.filled{border-color:rgba(91,217,120,.4)}
+.mp-slot.rdy{border-color:#5bd978;box-shadow:0 0 10px rgba(91,217,120,.25)}
+.mp-ava{width:64px;height:64px;border-radius:50%;object-fit:cover;background:rgba(40,50,70,.9);border:1px solid rgba(120,150,200,.3);margin:0 auto 6px;display:block}
+.mp-ava.init{display:flex;align-items:center;justify-content:center;font-size:26px;color:#8fa0b8;font-weight:600}
+.mp-nick{font-size:14px;color:#e8eef6;word-break:break-word}
+.mp-sub{font-size:11px;color:#8a99ad;margin-top:3px}
+.mp-host{color:#ffb02e}
+.mp-ok{color:#5bd978}
+.mp-no{color:#ff5c5c}
+.mp-rdy-btn{width:100%;margin-top:4px}
+.mp-gobanner{text-align:center;background:linear-gradient(135deg,rgba(20,60,30,.9),rgba(15,40,20,.9));border:1px solid rgba(91,217,120,.5);border-radius:10px;padding:18px;margin-top:10px;animation:mpgo 1.2s ease-in-out infinite}
+.mp-gobanner b{font-size:18px;color:#5bd978}
+.mp-gobanner p{margin:6px 0 0;font-size:13px;color:#a9bfae}
+@keyframes mpgo{0%,100%{opacity:1}50%{opacity:.75}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><symbol id="lg" viewBox="0 0 40 32"><polygon points="11.5,12.3 9.13,2.79 8.36,9.66" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 9.13,2.79 13.04,8.50" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 13.04,8.50" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 15.59,12.59" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 15.59,12.59" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 12.49,16.28" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 12.49,16.28" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 8.02,14.47" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.02,14.47" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.36,9.66" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><path d="M18,13 C24,18 32,21 40,20 C32,26.5 22,25.5 15.5,17.5 Z" fill="#ffb21f"/><path d="M15,19 C20,24.5 27,27.5 36,28.5 C28,31 19,29.5 13,22 Z" fill="#ff8200"/></symbol></svg>
 <div id="lava"></div><img id="elogo" alt="" src="assets/brand/logo.png" data-n="logo" onerror="icErr(this)"><div id="elec"></div>
@@ -331,6 +353,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
   
   
   <div class="nav" data-go="news"><img class="ic" src="assets/menu/news.svg" data-n="news" onerror="icErr(this)" alt=""><span data-t="nnews"></span></div>
+  <div class="nav" data-go="mp"><img class="ic" src="assets/menu/multiplayer.svg" data-n="multiplayer" onerror="icErr(this)" alt=""><span>Мультиплеер</span></div>
   <div class="nav" onclick="window.api?.open('https://discord.com')"><img class="ic" src="assets/menu/discord.svg" data-n="discord" onerror="icErr(this)" alt=""><span data-t="ndc"></span></div>
   <div class="nav" onclick="openSupport()"><img class="ic" src="assets/menu/support.svg" data-n="support" onerror="icErr(this)" alt=""><span data-t="nsup"></span></div><i class="sep"></i>
   <div class="nav" data-go="set"><img class="ic" src="assets/menu/settings.svg" data-n="settings" onerror="icErr(this)" alt=""><span data-t="nset"></span></div>
@@ -343,11 +366,12 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
    <div class="lbl" data-t="x_modes"></div><div id="srvs" hidden></div>
     <div class="modes">
      <div class="mode story" onclick="playStory()"><div class="mbg"></div><div class="mbody"><h3 data-t="x_story"></h3><p data-t="x_storyd"></p><button class="btn" data-t="play" onclick="event.stopPropagation();playStory()"></button></div></div>
-     <div class="mode soon"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div><div class="msoon"><b data-t="x_soon"></b></div></div>
+     <div class="mode mp2" style="cursor:pointer" onclick="mpOpen()" title="Мультиплеер"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div></div>
     <div class="donplate" title="Донат на развитие Port 2.0" onclick="window.api?.open('https://www.donationalerts.com/r/star_project')"><div class="dpglow"></div><div class="dpic">💜</div><b data-t="x_don"></b></div>
     </div></div>
   <div class="pg" id="p-srv"></div>
   <div class="pg" id="p-news"><h2 data-t="nnews"></h2><div class="news" id="newsg"></div></div>
+  <div class="pg" id="p-mp"></div>
   <div class="pg" id="p-admin"></div>
   <div class="pg" id="p-mods"></div><div class="pg" id="p-friends"></div><div class="pg" id="p-chat"></div><div class="pg" id="p-gta"></div>
   <div class="pg" id="p-set">
@@ -854,7 +878,7 @@ function render(){document.documentElement.lang=L;
  S(()=>{if(typeof pr!=='undefined')$('#lt').textContent=t('l'+Math.min(4,Math.floor(pr/26)+1))})}
 $$('[data-l]').forEach(b=>b.onclick=()=>{L=b.dataset.l;LS('lang',L);render()});
 let cur=-1;
-function go(id){$$('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));const m=id==='srv'?'play':id;$$('.nav[data-go]').forEach(n=>n.classList.toggle('on',n.dataset.go===m));if(id!=='srv')cur=-1;pvClose();$('#main').classList.toggle('np',id!=='play');if(acc){if(id==='friends')fRender();if(id==='chat')cRender();if(id==='mods')mRender();if(id==='admin')aRender();}if(id==='gta')pStat()}
+function go(id){if(id==='mp')mpRender();$$('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));const m=id==='srv'?'play':id;$$('.nav[data-go]').forEach(n=>n.classList.toggle('on',n.dataset.go===m));if(id!=='srv')cur=-1;pvClose();$('#main').classList.toggle('np',id!=='play');if(acc){if(id==='friends')fRender();if(id==='chat')cRender();if(id==='mods')mRender();if(id==='admin')aRender();}if(id==='gta')pStat()}
 $$('.nav[data-go]').forEach(n=>n.onclick=()=>go(n.dataset.go));
 function openSrv(i,keep){cur=i;const s=SV[i];$('#p-srv').innerHTML=`<button class="back" onclick="go('play')">${t('back')}</button><div class="ban" style="--p:${s.p}"><div class="ib"></div><h1>${s.n}</h1></div><div class="tags"><span>${t('t'+s.k)}</span><span>RU</span><span>GTA VI</span></div><p class="desc">${t('d'+s.k)}</p><div class="stats"><div><small>${t('on')}</small><b>${s.on}</b></div><div><small>${t('slots')}</small><b>${s.max}</b></div><div><small>${t('ver')}</small><b>1.0</b></div></div><div class="acts"><button class="btn" onclick="play('${s.n}')">${t('play')}</button><button class="btn g" onclick="toast(t('cp'))">${t('ip')}</button></div>`;
  if(!keep)go('srv');cur=i}
@@ -1665,6 +1689,267 @@ async function pickPort(pc){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
 })();
+</script>
+
+<script>
+// ===== Мультиплеер: комнаты до 5 человек (хост + 4 гостя) =====
+var _mpT = null;
+function mpClose(){ if(_mpT){ clearInterval(_mpT); _mpT = null; } try{ mdlClose(); }catch(e){} }
+async function mpFetch(){ try{ return await window.api.mpStatus(); } catch(e){ return { installed:false, state:null }; } }
+
+function mpStatusHtml(st){
+  if(!st) return '<div style="opacity:.6">Комната ещё не запущена. Создайте свою или подключитесь к другу.</div>';
+  var s = st.status || '';
+  var col = (s === 'listening' || s === 'connected') ? '#5bd978' : (s === 'connecting' ? '#ffb02e' : (s === 'error' ? '#ff5c5c' : '#8a8a8a'));
+  var h = '<div id="mpst"><b style="color:' + col + '">' + escH((st.mode || '').toUpperCase() + ' — ' + s) + '</b>';
+  if(st.room) h += ' · комната: ' + escH(st.room);
+  if(st.port) h += ' · порт: ' + parseInt(st.port);
+  var pl = st.players || [];
+  for(var i = 0; i < pl.length; i++){
+    var p = pl[i];
+    h += '<div style="font-size:12px;opacity:.85;margin-top:4px">' + escH(p.name || '?') + ' — пинг ' + (p.lat | 0) + ' мс</div>';
+  }
+  if(st.err) h += '<div style="color:#ff5c5c;font-size:12px;margin-top:6px">' + escH(st.err) + '</div>';
+  return h + '</div>';
+}
+
+async function mpOpen(){
+  if(_mpT){ clearInterval(_mpT); _mpT = null; }
+  var info = await mpFetch();
+  if(!info.installed){
+    mdl('<h3>Мультиплеер</h3>'
+      + '<p>Модуль мультиплеера встроен в лаунчер, но остаётся скрытым, пока не установлен. Нажмите «Установить» — он распакуется на компьютер и будет готов к работе. В комнате до 5 человек: хост + 4 гостя. Для игры через интернет за NAT — Tailscale.</p>'
+      + '<div style="margin-top:12px"><button class="btn g" onclick="mpDoInstall()">Установить</button> <button class="lnk" onclick="mpClose()">Закрыть</button></div>');
+    return;
+  }
+  var st = info.state || null;
+  var roomV = (st && st.room) ? escH(st.room) : 'Star Room';
+  var portV = escH(String((st && st.port) || 27015));
+  mdl('<h3>Мультиплеер — комнаты до 5 человек</h3>'
+    + '<div id="mpst">' + mpStatusHtml(st) + '</div>'
+    + '<div style="height:14px"></div>'
+    + '<b>Создать комнату</b><br>'
+    + 'Название: <input type="text" id="mpr" value="' + roomV + '" style="width:250px"><br>'
+    + 'Порт: <input type="number" id="mpp" value="' + portV + '" style="width:110px"><br>'
+    + '<div style="margin-top:8px"><button class="btn g" onclick="mpCreate()">Создать</button></div><br>'
+    + '<b>Подключиться к чужой комнате</b><br>'
+    + 'Адрес (IP или Tailscale 100.x.y.z): <input type="text" id="mph" style="width:250px"><br>'
+    + 'Порт: <input type="number" id="mhp" value="' + portV + '" style="width:110px"> Имя: <input type="text" id="mpn" value="Игрок" style="width:150px"><br>'
+    + '<div style="margin-top:8px"><button class="btn g" onclick="mpJoin()">Подключиться</button> '
+    + ((st && (st.mode === 'host' || st.status === 'connected')) ? '<button class="lnk" style="color:#ff5c5c" onclick="mpLeave()">Закрыть сессию</button>' : '')
+    + '</div><br>'
+    + '<details><summary style="cursor:pointer"><b>Tailscale — как подключить друга</b></summary><ol style="font-size:13px;line-height:1.6">'
+    + '<li>Вы: установите Tailscale (tailscale.com/download), войдите через Google-аккаунт.</li>'
+    + '<li>Вы: в трее значок Tailscale → скопируйте свой IP (начинается с 100.x.y.z) и отправьте другу любым мессенджером.</li>'
+    + '<li>Друг: установит Tailscale и войдёт в ту же сеть (тот же аккаунт или принятое приглашение).</li>'
+    + '<li>Друг: у вас «Мультиплеер» → «Подключиться к чужой комнате»: адрес = скопированный IP, порт — 27015.</li>'
+    + '</ol></details>'
+    + '<br><button class="lnk" onclick="mpClose()">Закрыть</button>');
+  _mpT = setInterval(function(){
+    mpFetch().then(function(i2){ var el = document.getElementById('mpst'); if(el) el.innerHTML = mpStatusHtml(i2.state); });
+  }, 2000);
+}
+
+async function mpDoInstall(){
+  try{
+    var r = await window.api.mpInstall();
+    if(r && r.ok){ mdl('<h3>Установлено</h3><p>Модуль мультиплеера распакован и готов. Откройте «Мультиплеер» ещё раз — можно создавать комнаты или подключаться.</p>'); }
+    else { mdl('<h3>Ошибка</h3><p>' + escH((r && r.error) || 'Неизвестная ошибка') + '</p>'); }
+  }catch(e){ mdl('<h3>Ошибка</h3><p>' + escH(String(e)) + '</p>'); }
+}
+
+async function mpCreate(){
+  var room = (document.getElementById('mpr') || {}).value, port = parseInt((document.getElementById('mpp') || {}).value) || 27015;
+  var r = await window.api.mpCreate(room, port);
+  if(r && r.ok){ mdl('<h3>Комната создана</h3><p>Сессия запущена на порту ' + port + '. Отправьте другу свой Tailscale IP и этот порт — в комнату могут зайти до 4 друзей.</p>'); }
+  else { mdl('<h3>Ошибка</h3><p>Не удалось создать комнату. Проверьте порт (1024–65535) и свободен ли он.</p>'); }
+}
+
+async function mpJoin(){
+  var host = (document.getElementById('mph') || {}).value, port = parseInt((document.getElementById('mhp') || {}).value) || 27015;
+  var name = (document.getElementById('mpn') || {}).value || 'Игрок';
+  if(!host){ mdl('<h3>Ошибка</h3><p>Введите адрес хоста.</p>'); return; }
+  var r = await window.api.mpJoin(host, port, name);
+  if(r && r.ok){ mpOpen(); } else { mdl('<h3>Ошибка</h3><p>Не удалось запустить подключение.</p>'); }
+}
+
+function mpLeave(){ window.api.mpLeave(); setTimeout(mpOpen, 500); }
+
+// ===== Раздел «Мультиплеер»: лобби на 5 слотов, готовность, автозапуск игры =====
+var _mpPoll = null, _mpAvCache = {};
+
+function mpRender(){
+  var el = document.getElementById('p-mp'); if(!el) return;
+  el.innerHTML = '<h2>Мультиплеер</h2><div id="mplx"></div>';
+  if(_mpPoll){ clearInterval(_mpPoll); _mpPoll = null; }
+  mpTick();
+  _mpPoll = setInterval(function(){
+    var p = document.getElementById('p-mp');
+    if(p && p.classList.contains('on')) mpTick(); else { clearInterval(_mpPoll); _mpPoll = null; }
+  }, 1500);
+}
+
+function mpCopy(txt){
+  try { navigator.clipboard.writeText(txt); toast('Скопировано'); } catch(e){}
+}
+
+// сырой RGBA 32x32 (base64) -> dataURL png для отображения
+function mpAvImg(b64){
+  if(!b64) return null;
+  var key = b64.length + ':' + b64.slice(0, 24);
+  if(_mpAvCache[key] !== undefined) return _mpAvCache[key];
+  try{
+    var bin = atob(b64), n = bin.length / 4;
+    if(n !== 1024) throw 0;
+    var cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
+    var g = cv.getContext('2d'), im = g.createImageData(32, 32);
+    for(var i = 0; i < n; i++){
+      im.data[i*4]   = bin.charCodeAt(i*4);   im.data[i*4+1] = bin.charCodeAt(i*4+1);
+      im.data[i*4+2] = bin.charCodeAt(i*4+2); im.data[i*4+3] = bin.charCodeAt(i*4+3);
+    }
+    g.putImageData(im, 0, 0);
+    _mpAvCache[key] = cv.toDataURL('image/png');
+  }catch(e){ _mpAvCache[key] = null; }
+  return _mpAvCache[key];
+}
+
+async function mpTick(){
+  var box = document.getElementById('mplx'); if(!box) return;
+  var info = await mpFetch();
+  if(!info.installed){
+    box.innerHTML = '<p style="opacity:.7">Модуль мультиплеера ещё не распакован. Он встроен в лаунчер и активируется одной кнопкой.</p>'
+      + '<div style="margin:10px 0"><button class="btn g" onclick="mpInstIn()">Установить</button></div>';
+    return;
+  }
+  var st = info.state || null;
+  var ni = await window.api.mpNetInfo();
+  var s = (st && st.status) || 'none';
+
+  if(!st || s === 'offline' || s === 'disconnected'){
+    // нет активной сессии -> формы создания/подключения
+    box.innerHTML = mpFormsHtml(st, ni);
+    return;
+  }
+
+  var h = '';
+  if(s === 'error'){
+    h += '<div style="color:#ff6b6b;font-weight:600">Ошибка: ' + escH(st.err || '') + '</div><div style="height:8px"></div>';
+  }
+  // твоя комната и порт
+  if(st.mode === 'host' && st.port){
+    h += '<div class="mp-portbox"><b>Твой порт: ' + (st.port|0) + '</b><div style="font-size:13px;opacity:.75">Отправь другу вместе с IP ниже — комната принимает до 5 игроков</div>';
+    if(ni && ni.tailscale) h += '<button class="btn g sm" onclick="mpCopy(\'' + ni.tailscale + '\')">Tailscale: ' + escH(ni.tailscale) + ' · скопировать</button><br>';
+    else if(ni && ni.lan) h += '<button class="btn g sm" onclick="mpCopy(\'' + ni.lan + '\')">Локальный IP: ' + escH(ni.lan) + ' · скопировать</button><br>';
+    h += '</div>';
+  }
+
+  // лобби: 5 слотов, имя и аватар каждого, готовность
+  var pl = (st.players || []);
+  var selfIdx = (st.self | 0);
+  h += '<div class="mp-lobby">';
+  for(var i = 0; i < 5; i++){
+    var p = pl[i];
+    var name = p ? escH(p.name) : 'Ожидание игрока…';
+    var ready = p && p.ready;
+    var av = p ? mpAvImg(p.av) : null;
+    var isMe = (i === selfIdx);
+    h += '<div class="mp-slot' + (ready ? ' rd' : '') + (isMe ? ' me' : '') + '">'
+       + '<div class="mp-ava">' + (av ? '<img src="' + av + '">' : '<span>' + escH(name.charAt(0) || '?').toUpperCase() + '</span>') + '</div>'
+       + '<div><b>' + name + '</b>' + (isMe ? ' <small style="opacity:.6">(ты)</small>' : '') + (i === 0 && st.mode === 'host' ? ' <small style="color:#7ec8ff">ХОСТ</small>' : '')
+       + '<div class="mp-rd">' + (ready ? '✓ Готов' : (isMe ? '' : 'Ожидает готовности…')) + '</div></div></div>';
+  }
+  h += '</div>';
+
+  if(s === 'go'){
+    h += '<div class="mp-gobanner">🚀 Все готовы — игра запускается одновременно на всех компьютерах…</div>';
+  } else if(st.mode === 'host' || s === 'listening'){
+    // кнопка готовности (для хоста) + инфа
+    var rdy = st.ready_self;
+    h += '<div style="margin:12px 0"><button class="btn ' + (rdy ? 'g red sm' : 'g') + '" onclick="mpToggleReady()">' + (rdy ? '✓ Ты готов — отменить' : 'Готов') + '</button>'
+       + '<span style="opacity:.6;font-size:13px;margin-left:10px">' + (st.ready_self ? 'Осталось: ' + mpLeftText(st) : 'Нажми «Готов», когда всё подготовлено') + '</span></div>';
+    h += '<button class="btn g sm red" style="margin-top:6px" onclick="mpLeave()">Закрыть комнату</button>';
+  } else {
+    // гость
+    var rdy = st.ready_self;
+    h += '<div style="margin:12px 0"><button class="btn ' + (rdy ? 'g red sm' : 'g') + '" onclick="mpToggleReady()">' + (rdy ? '✓ Ты готов — отменить' : 'Готов') + '</button></div>';
+    h += '<button class="btn g sm red" style="margin-top:6px" onclick="mpLeave()">Отключиться</button>';
+  }
+  box.innerHTML = h;
+}
+
+function mpLeftText(st){
+  var n = 0; var pl = st.players || [];
+  for(var i = 1; i < pl.length; i++) if(!pl[i].ready) n++;
+  return n ? n + ' игрок(ов)' : '—';
+}
+
+function mpFormsHtml(st, ni){
+  var roomV = (st && st.room) ? escH(st.room) : '';
+  var portV = (st && st.port) ? (st.port|0) : 27015;
+  return '<p style="opacity:.7">Комната на 5 человек: ты хост, к тебе могут подключиться 4 друга. После подключения в лобби появятся ник и аватар каждого. Когда все нажмут «Готов», игра запустится у всех одновременно.</p>'
+    + '<div class="sec"><b>Создать комнату</b></div>'
+    + '<div class="row"><input type="text" id="mpn2" value="' + roomV + '" placeholder="Название комнаты" style="width:200px">'
+    + '<input type="number" id="mpp2" value="' + portV + '" style="width:90px" title="Порт">'
+    + '<button class="btn g" onclick="mpCreate2()">Создать</button></div>'
+    + '<div class="sec"><b>Подключиться к другу</b></div>'
+    + '<div class="row"><input type="text" id="mph2" placeholder="IP или Tailscale 100.x.y.z" style="width:200px">'
+    + '<input type="number" id="mhp2" value="' + portV + '" style="width:90px" title="Порт">'
+    + '<input type="text" id="mpnm2" placeholder="Твоё имя" style="width:140px">'
+    + '<button class="btn g" onclick="mpJoin2()">Подключиться</button></div>';
+}
+
+async function mpCreate2(){
+  var room = (document.getElementById('mpn2')||{}).value || 'Star Room';
+  var port = parseInt((document.getElementById('mpp2')||{}).value) || 27015;
+  var av = await mpGetAvatar();
+  var r = await window.api.mpCreate(room, port, av);   // av — путь к файлу avatar.bin или null
+  if(r && r.ok){ setTimeout(mpRender, 600); } else { toast((r&&r.error)||'Не удалось создать комнату — проверь порт'); }
+}
+
+async function mpJoin2(){
+  var host = (document.getElementById('mph2')||{}).value || '';
+  var port = parseInt((document.getElementById('mhp2')||{}).value) || 27015;
+  var name = (document.getElementById('mpnm2')||{}).value || 'Игрок';
+  if(!host){ toast('Введи адрес хоста'); return; }
+  var av = await mpGetAvatar();
+  var r = await window.api.mpJoin(host, port, name, av);
+  if(r && r.ok){ setTimeout(mpRender, 600); } else { toast((r&&r.error)||'Не удалось подключиться'); }
+}
+
+async function mpInstIn(){
+  var r = await window.api.mpInstall();
+  if(r && r.ok){ setTimeout(mpTick, 300); } else { toast((r&&r.error)||'Ошибка установки'); }
+}
+
+async function mpToggleReady(){
+  var st = null; try{ st = (await mpFetch()).state || null; }catch(e){}
+  var on = !(st && st.ready_self);
+  var r = await window.api.mpReady(on);
+  if(!r || !r.ok) toast((r&&r.error)||'Ошибка'); else setTimeout(mpTick, 400);
+}
+
+// делает аватар игрока (URL или dataURL) -> сырые RGBA 32x32 и сохраняет в файл mp-tool/avatar.bin
+async function mpGetAvatar(){
+  try{
+    var src = null;
+    if(typeof acc !== 'undefined' && acc && acc.avatar) src = acc.avatar;
+    else if(acc && acc.avv) src = acc.avv;
+    if(!src || !/^data:|^https?:/.test(src)) return null;
+    var img = new Image(); img.crossOrigin = 'anonymous';
+    await new Promise(function(res, rej){ img.onload = res; img.onerror = rej; img.src = src; });
+    var cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
+    var g = cv.getContext('2d', { willReadFrequently: true });
+    // вписываем квадратом
+    var sc = Math.min(1, 32/img.width, 32/img.height);
+    g.fillStyle = '#0b0e14'; g.fillRect(0,0,32,32);
+    g.drawImage(img, (32-img.width*sc)/2, (32-img.height*sc)/2, img.width*sc, img.height*sc);
+    var d = g.getImageData(0,0,32,32).data;
+    var r = await window.api.mpSaveAvatar(d);          // IPC передаёт Uint8Array
+    if(r && r.ok) return r.path;
+  }catch(e){}
+  return null;
+}
+
 </script>
 
 </body></html>

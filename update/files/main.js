@@ -1602,3 +1602,144 @@ ipcMain.handle('port:warmdone', (_, d) => {
   try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, new Date().toISOString()); } catch {}
   return { ok: true };
 });
+
+// ==== Multiplayer (rooms up to 5 people): mp-session.exe from port-files/mp-tool ====
+const MP_DIR = () => path.join(app.getPath('appData'), 'StarProject', 'mp-tool');
+const MP_EXE_SRC = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'mp-tool', 'mp-session.exe');
+let mpProc = null;
+
+ipcMain.handle('mp:status', async () => {
+  const fs2 = require('fs');
+  const installed = fs2.existsSync(path.join(MP_DIR(), 'mp-session.exe'));
+  let st = null;
+  try { st = JSON.parse(fs2.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); } catch (e) {}
+  if (st && Date.now() - (st.updated || 0) > 6000) st.status = 'offline'; // heartbeat expired => session already closed
+  return { installed, state: st };
+});
+
+ipcMain.handle('mp:install', async () => {
+  try {
+    const fs2 = require('fs');
+    const src = MP_EXE_SRC();
+    if (!fs2.existsSync(src)) return { ok: false, error: 'File not found inside the launcher (update required)' };
+    fs2.mkdirSync(MP_DIR(), { recursive: true });
+    try { if (mpProc) mpProc.kill(); } catch {}
+    mpProc = null;
+    fs2.copyFileSync(src, path.join(MP_DIR(), 'mp-session.exe'));
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e).slice(0, 150) }; }
+});
+
+const mpSpawn = args => {
+  try {
+    if (mpProc) { try { mpProc.kill(); } catch {} mpProc = null; }
+    const exe = path.join(MP_DIR(), 'mp-session.exe');
+    if (!require('fs').existsSync(exe)) return null;
+    mpProc = spawn(exe, args, { detached: true, stdio: 'ignore' });
+    mpProc.unref();
+    return mpProc.pid || null;
+  } catch (e) { mpProc = null; return null; }
+};
+
+ipcMain.handle('mp:create', (_, room, port, avatarPath) => {
+  const r = String(room || '').trim().slice(0, 40) || 'Star Room';
+  let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
+  const a = ['host', '--port', String(p), '--room', r];
+  const ap = String(avatarPath || '');
+  try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
+  const pid = mpSpawn(a);
+  return new Promise(res => setTimeout(() => res({ ok: !!pid, pid }), 900));
+});
+
+ipcMain.handle('mp:join', (_, host, port, name, avatarPath) => {
+  const h = String(host || '').trim().slice(0, 253);
+  let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
+  const n = String(name || '').trim().slice(0, 32) || 'Player';
+  const a = ['client', '--host', h, '--port', String(p), '--name', n];
+  const ap = String(avatarPath || '');
+  try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
+  const pid = mpSpawn(a);
+  return new Promise(res => setTimeout(() => res({ ok: !!pid, pid }), 900));
+});
+
+// сохранить аватар игрока как сырые RGBA 32x32 (4096 байт) -> путь для --avatarfile
+ipcMain.handle('mp:saveAvatar', (_, buf) => {
+  try {
+    const b = Buffer.from(buf || []);
+    if (b.length !== 4096) return { ok: false, error: 'аватар: неверный размер ' + b.length };
+    fs.mkdirSync(MP_DIR(), { recursive: true });
+    fs.writeFileSync(path.join(MP_DIR(), 'avatar.bin'), b);
+    return { ok: true, path: path.join(MP_DIR(), 'avatar.bin') };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e).slice(0, 120) }; }
+});
+
+// кнопка «Готов»: пишет/снимает ready.flag для роли текущей сессии (host/client)
+icpcMain.handle('mp:ready', (_, on) => {
+  let role = 'client';
+  try { const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); if (st && st.mode === 'host') role = 'host'; } catch (e) {}
+  const f = path.join(MP_DIR(), role + '.ready.flag');
+  try {
+    fs.mkdirSync(MP_DIR(), { recursive: true });
+    if (on) fs.writeFileSync(f, '1'); else if (fs.existsSync(f)) fs.unlinkSync(f);
+    return { ok: true, role };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e).slice(0, 120) }; }
+});
+
+// порт + IP машины для отображения в лобби («твой порт», Tailscale/LAN)
+icpcMain.handle('mp:netinfo', () => {
+  let port = 0;
+  try { const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); if (st) port = st.port | 0; } catch (e) {}
+  let ts = '', lan = '';
+  try {
+    const ifs = require('os').networkInterfaces();
+    for (const n in ifs) for (const a of (ifs[n] || [])) {
+      if (a.family === 'IPv4' && !a.internal) {
+        if (/^100\./.test(a.address)) ts = a.address;
+        else if (!lan) lan = a.address;
+      }
+    }
+  } catch (e) {}
+  return { port, tailscale: ts, lan };
+});
+
+// Автозапуск игры у ВСЕХ машин, когда сессия перешла в статус go.
+// state.json пишет mp-session.exe на каждой машине; здесь следим и запускаем игру локально.
+let mpLaunched = false;
+setInterval(() => {
+  try {
+    const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8'));
+    if (st && st.status === 'go' && !mpLaunched) {
+      mpLaunched = true;
+      setTimeout(() => {
+        try {
+          let dir = customDir() || nearDir();
+          const gd = resolveGameDir(dir) || dir;
+          if (gd && fs.existsSync(path.join(gd, GAME_EXE))) { launchPort(gd, 1); } 
+          else { mpLaunched = false; console.error('mp auto-launch: game dir not found'); }
+        } catch (e) { mpLaunched = false; console.error('mp auto-launch failed:', String(e && e.message || e)); }
+      }, 2000);
+    } else if (!st || (st.status !== 'go' && mpLaunched)) mpLaunched = false;
+  } catch (e) {}
+}, 1500);
+
+ipcMain.handle('mp:leave', () => {
+  try { if (mpProc) mpProc.kill(); } catch {}
+  mpProc = null;
+  return { ok: true };
+});
+
+// Авто-развёртывание модуля MP: игрокам, обновившим лаунчер через пакет обновления,
+// он появляется сам — без новой полной установки установщика.
+app.whenReady().then(() => {
+  try {
+    const fsA = require('fs');
+    const exeD = path.join(MP_DIR(), 'mp-session.exe');
+    if (fsA.existsSync(exeD)) return;
+    const cands = [];
+    if (app.isPackaged) cands.push(path.join(process.resourcesPath, 'port-files', 'mp-tool', 'mp-session.exe'));
+    cands.push(path.join(__dirname, 'port-files', 'mp-tool', 'mp-session.exe'));
+    for (const c of cands) {
+      try { if (c && fsA.existsSync(c)) { fsA.mkdirSync(path.dirname(exeD), { recursive: true }); fsA.copyFileSync(c, exeD); return; } } catch {}
+    }
+  } catch (e) {}
+});
