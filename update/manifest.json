@@ -1,6 +1,6 @@
 {
- "version": "1.4.5",
- "notes": "Исправление exe-модуля: комната на 2 человека больше не открывается для 5; READY ждёт всех гостей; закрытие комнаты мгновенно; аватары лобби работают",
+ "version": "1.4.6",
+ "notes": "Исправлен автозапуск игры после READY: папка с игрой ищется по game-dir.txt порта и в родительских папках; ошибки запуска пишутся в лог",
  "files": [
   {
    "p": "index.html",
@@ -9,8 +9,8 @@
   },
   {
    "p": "main.js",
-   "sha": "0117cf93892afc48fc84804e7ee2b4d75203a43c6602b94f7a7c7f4b361c3a74",
-   "size": 134584
+   "sha": "2b90c9c12c0cfa4e35e0d5de678c3b889e0b1497d7200f5d9ea1680412fe2ab4",
+   "size": 136290
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "57d6fd9455714c4d6a6ea2d36bec0b980f642a50efe83aaf22e3d1add50d43f8",
+   "sha": "661a307c20c108f64c57b3521ecb6511bc538c39778fcfe041cb6fc8f101a8fb",
    "size": 19
   },
   {
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "hIGQFUIWfwEqT2RgT7yoFwiiXcA1D5OmDz7I6w6T3nZQfZzRJNs7XOGmlnRCE5xRlAJbny4L6DA8j1iV0Dt9CQ=="
+ "sig": "vIzur9kTcik7dZ4w0G9VesBIjGX8+zAJGSl9tCMUlmfrfD6fzHvy7KuMEp1T/T3I4ydmyZol51MDX1BbR0qNAw=="
 }

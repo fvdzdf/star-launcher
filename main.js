@@ -1747,7 +1747,39 @@ ipcMain.handle('mp:netinfo', () => {
 
 // Автозапуск игры у ВСЕХ машин, когда сессия перешла в статус go.
 // state.json пишет mp-session.exe на каждой машине; здесь следим и запускаем игру локально.
-let mpLaunched = false;
+let mpLaunched = false, mpErrLogged = false;
+
+// Папка с игрой для автозапуска. near_dir обычно указывает на StarPort,
+// а game_scarlett_master.exe лежит в соседней папке Game — поэтому смотрим:
+// 1) game-dir.txt рядом с портом (порт сам записал путь к игре),
+// 2) саму папку и её родителей по дереву.
+function autoGameDir() {
+  const cands = [];
+  for (const base of [customDir(), nearDir()].filter(Boolean)) {
+    try { const t = path.join(base, 'game-dir.txt'); if (fs.existsSync(t)) { const g = fs.readFileSync(t, 'utf8').trim(); if (g) cands.push(g); } } catch (e) {}
+    cands.push(base);
+    let p = path.dirname(base), up = 0;
+    while (p && p.length > 1 && up < 3) { cands.push(p); p = path.dirname(p); up++; }
+  }
+  for (const c of cands) {
+    const g = resolveGameDir(c) || c;
+    if (g && fs.existsSync(path.join(g, GAME_EXE))) return g;
+  }
+  return null;
+}
+
+// Ошибки автозапуска раньше молчали (console в установленной сборке не видно).
+// Пишем их в StarProject\logs\mp-auto-launch.log — один раз за сессию.
+function mpErrLog(msg) {
+  if (mpErrLogged) return;
+  mpErrLogged = true;
+  try {
+    const d = path.join(app.getPath('appData'), 'StarProject', 'logs');
+    fs.mkdirSync(d, { recursive: true });
+    fs.appendFileSync(path.join(d, 'mp-auto-launch.log'), '[' + new Date().toISOString() + '] ' + msg + '\n');
+  } catch (e) {}
+}
+
 setInterval(() => {
   try {
     const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8'));
@@ -1755,13 +1787,14 @@ setInterval(() => {
       mpLaunched = true;
       setTimeout(() => {
         try {
-          let dir = customDir() || nearDir();
-          const gd = resolveGameDir(dir) || dir;
-          if (gd && fs.existsSync(path.join(gd, GAME_EXE))) { launchPort(gd, 1); } 
-          else { mpLaunched = false; console.error('mp auto-launch: game dir not found'); }
-        } catch (e) { mpLaunched = false; console.error('mp auto-launch failed:', String(e && e.message || e)); }
+          const gd = autoGameDir();
+          if (!gd) { mpLaunched = false; mpErrLog('game dir not found (custom=' + (customDir() || '-') + ', near=' + (nearDir() || '-') + ')'); return; }
+          launchPort(gd, 1).then(r => {
+            if (!r || r.ok === false) { mpLaunched = false; mpErrLog('launch failed: ' + ((r && r.msg) || 'unknown')); }
+          }).catch(() => {});
+        } catch (e) { mpLaunched = false; mpErrLog('failed: ' + String(e && e.message || e)); }
       }, 2000);
-    } else if (!st || (st.status !== 'go' && mpLaunched)) mpLaunched = false;
+    } else if (!st || (st.status !== 'go' && mpLaunched)) { mpLaunched = false; mpErrLogged = false; }
   } catch (e) {}
 }, 1500);
 
