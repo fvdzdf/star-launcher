@@ -1280,7 +1280,9 @@ function startFsWatcher(proc) {
 }
 async function launchPort(d, mode) {
   const gd = resolveGameDir(d) || d;
-  if (!fs.existsSync(path.join(gd, GAME_EXE))) return { ok: false, msg: 'в этой папке нет game_scarlett_master.exe — укажите папку, где лежит папка Game' };
+  if (!fs.existsSync(path.join(gd, GAME_EXE))) return { ok: false, msg: 'в этой папке нет game_scarlett_master.exe — укажите папку, где лежит папка Game' }
+  // свободный мир: переносим сюжетные паки (story-skip.txt != off), иначе карта закрыта миссиями
+  try { if (storySkipOn()) storyStash(gd); } catch {};
   // Порт берём ровно один: выбранный игроком. Добавленный вручную лежит в PORTS-подобном объекте
   // с собственной папкой, поэтому он больше не перебивает выбор и не ломает карточки портов.
   const P = portOf();
@@ -1603,6 +1605,42 @@ ipcMain.handle('port:warmdone', (_, d) => {
   return { ok: true };
 });
 
+// ==== Свободный мир (пропуск сюжета) + защита от второго окна игры ====
+const SPROJ = () => process.env.APPDATA ? path.join(process.env.APPDATA, 'StarProject') : null;
+const STASH_DIR = () => { const a = SPROJ(); return a ? path.join(a, '_starport_stash') : ''; };
+function storySkipOn() {  // по умолчанию ВКЛ; чтобы вернуть сюжет — писать "off" в %APPDATA%\StarProject\story-skip.txt
+  try { const f = path.join(SPROJ(), 'story-skip.txt'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8').trim().toLowerCase() !== 'off'; } catch {}
+  return true;
+}
+function gameRunning() {
+  try { const out = require('child_process').execSync('tasklist /FI "IMAGENAME eq game_scarlett_master.exe" /NH', { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    return /game_scarlett_master/i.test(out); } catch (e) { return false; }
+}
+function storyStash(gd) {  // переносим pack/story000* в тайник → запуск без сюжета, свободная карта
+  const a = STASH_DIR(); if (!a || !gd) return [];
+  const srcDir = path.join(gd, 'pack'); let moved = [];
+  try { for (const name of fs.readdirSync(srcDir)) {
+    if (!/^story000/i.test(name)) continue;
+    const from = path.join(srcDir, name), to = path.join(a, 'story', name);
+    try { fs.mkdirSync(path.dirname(to), { recursive: true }); if (fs.existsSync(from) && !fs.existsSync(to)) fs.renameSync(from, to); moved.push(name); } catch {}
+  } } catch {}
+  if (moved.length) { try { fs.writeFileSync(path.join(a, 'marker.txt'), String(Date.now())); fs.writeFileSync(path.join(a, 'game.txt'), gd); } catch {} }
+  return moved;
+}
+function storyRestore() {  // возвращаем сюжетные паки обратно, когда игра закрыта
+  const a = STASH_DIR(); if (!a || !fs.existsSync(a)) return false;
+  let ok = false;
+  try { let gd = ''; try { gd = fs.readFileSync(path.join(a, 'game.txt'), 'utf8').trim(); } catch {}
+    const stDir = path.join(a, 'story');
+    if (gd && fs.existsSync(stDir)) for (const name of fs.readdirSync(stDir)) {
+      const from = path.join(stDir, name), to = path.join(gd, 'pack', name);
+      try { if (!fs.existsSync(to)) { fs.renameSync(from, to); ok = true; } } catch {}
+    }
+    if (ok) { try { fs.rmSync(a, { recursive: true, force: true }); } catch {} }
+  } catch {}
+  return ok;
+}
+
 // ==== Multiplayer (rooms up to 5 people): mp-session.exe from port-files/mp-tool ====
 const MP_DIR = () => path.join(app.getPath('appData'), 'StarProject', 'mp-tool');
 const MP_EXE_SRC = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'mp-tool', 'mp-session.exe');
@@ -1785,6 +1823,8 @@ setInterval(() => {
     const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8'));
     if (st && st.status === 'go' && !mpLaunched) {
       mpLaunched = true;
+      // одно окно игры за раз: если игра уже запущена — не открываем ещё одну
+      try { if (gameRunning()) { console.log('[mp] game already running — skip second launch'); return; } } catch {}
       setTimeout(() => {
         try {
           const gd = autoGameDir();
@@ -1797,6 +1837,14 @@ setInterval(() => {
     } else if (!st || (st.status !== 'go' && mpLaunched)) { mpLaunched = false; mpErrLogged = false; }
   } catch (e) {}
 }, 1500);
+
+// раз в тик: если сюжет спрятан (после мультиплеерного запуска) и игра уже закрыта — возвращаем паки сюжета
+const mpStorySweeper = setInterval(() => {
+  try { const a = STASH_DIR(); if (!a || !fs.existsSync(a)) return;
+    const mpath = path.join(a, 'marker.txt'); if (!fs.existsSync(mpath)) return;
+    let age = 0; try { age = Date.now() - parseInt(fs.readFileSync(mpath, 'utf8')) || Infinity; } catch {}
+    if (age > 120000 && !gameRunning()) storyRestore(); } catch {}
+}, 5000);
 
 ipcMain.handle('mp:leave', () => {
   try { mpKillOrphan(); } catch {}

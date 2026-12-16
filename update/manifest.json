@@ -1,6 +1,6 @@
 {
- "version": "1.4.6",
- "notes": "Исправлен автозапуск игры после READY: папка с игрой ищется по game-dir.txt порта и в родительских папках; ошибки запуска пишутся в лог",
+ "version": "1.4.7",
+ "notes": "одно окно игры вместо двух; свободный мир без сюжета; очистка старых сессий",
  "files": [
   {
    "p": "index.html",
@@ -9,8 +9,8 @@
   },
   {
    "p": "main.js",
-   "sha": "2b90c9c12c0cfa4e35e0d5de678c3b889e0b1497d7200f5d9ea1680412fe2ab4",
-   "size": 136290
+   "sha": "8f2d5fc44b3e55905e53667a527fb782b01bba258e5d34471722e84c6947ad78",
+   "size": 139789
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "661a307c20c108f64c57b3521ecb6511bc538c39778fcfe041cb6fc8f101a8fb",
+   "sha": "ccb066d1ad9d058520bcc5085de57782cb9c6716202eb7adf35c707a4c8ae9b5",
    "size": 19
   },
   {
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "vIzur9kTcik7dZ4w0G9VesBIjGX8+zAJGSl9tCMUlmfrfD6fzHvy7KuMEp1T/T3I4ydmyZol51MDX1BbR0qNAw=="
+ "sig": "0ImBDieGOqX0RLpHzoGXX8uQyXVGtS1xf8IRNf9o3u5tC+YrdqBaB58iwOOat2YRYKGZm19qQnGio4YrROR1Bg=="
 }
