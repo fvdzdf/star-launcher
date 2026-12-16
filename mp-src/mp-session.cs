@@ -177,7 +177,7 @@ class MpSession
         _room = GetStr(args, "--room", "Star Room");
         _hostName = CleanName(GetStr(args, "--name", "Игрок"));
         _hostAv = ReadAv(GetStr(args, "--avatarfile", ""));
-        _maxRoom = Math.Max(2, Math.Min(MAX_ROOM, GetInt(args, "--max", MAX_ROOM)));
+        _maxRoom = Math.Max(1, Math.Min(MAX_ROOM, GetInt(args, "--max", MAX_ROOM)));
         _hostPort = port;
 
         TcpListener l;
@@ -296,7 +296,7 @@ class MpSession
 
             // GO: все готовы и хотя бы один гость подключён -> игра стартует у всех одновременно
             bool go = false;
-            if (!_goSent && hostReady && Conns.Count >= 1)
+            if (!_goSent && hostReady && (_maxRoom <= 1 || Conns.Count >= 1))
             {
                 go = true; foreach (Conn c in Conns) if (!c.Ready) go = false;
             }

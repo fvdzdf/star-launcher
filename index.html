@@ -1834,7 +1834,7 @@ async function mpJoin(){
   if(r && r.ok){ mpOpen(); } else { mdl('<h3>Ошибка</h3><p>Не удалось запустить подключение.</p>'); }
 }
 
-function mpLeave(){ window.api.mpLeave(); setTimeout(mpOpen, 500); }
+function mpLeave(){ window.api.mpLeave(); setTimeout(function(){ try{ if(typeof mpRender==='function') mpRender(); }catch(e){} }, 400); }
 
 // ===== Раздел «Мультиплеер»: лобби на 5 слотов, готовность, автозапуск игры =====
 var _mpPoll = null, _mpAvCache = {};
@@ -1916,7 +1916,7 @@ async function mpTick(){
   // сетка лобби: 5 слотов — имя, аватар и готовность каждого
   var selfIdx = (st.self | 0);
   h += '<div class="mpx-slots">';
-  var nsl = Math.min(5, Math.max(2, (st.max|0) || 5));
+  var nsl = Math.min(5, Math.max(1, (st.max|0) || 5));
   for(var i = 0; i < nsl; i++){
     var p = pl[i];
     var nm = p ? escH(p.name) : 'Ожидание игрока…';
@@ -1979,7 +1979,7 @@ function mpxTab(t){
       +'<p class="hint">Ты станешь хостом. Отправь другу IP/адрес Tailscale и порт комнаты — он подключится сам.</p>'
       +'<span class="mpx-lab">Название комнаты</span><input class="mpx-inp" type="text" id="mpn2" placeholder="Комната друга">'
       +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mpp2" value="27015"></span></div>'
-      +'<span class="mpx-lab">Размер комнаты — максимум 5 человек</span>'
+      +'<span class="mpx-lab">Размер комнаты — от 1 до 5 человек</span>'
       +'<div id="mpxslots" style="display:flex;gap:8px;margin:-2px 0 14px"></div>'
       +mpxAvRow()
       +'<button class="mpx-btn blu" onclick="mpCreate2()">Создать комнату</button></div>';
@@ -2001,18 +2001,54 @@ function mpxTab(t){
 function mpxAvRow(){
   var av=null,sel=null;
   try{ if(acc&&acc.avatar)av=mpAvImg(acc.avatar); }catch(e){}
-  try{ if(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.data)sel=mpAvImg(MPSEL.data); }catch(e){}
-  var img=av||(sel||'');
+  var none=(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.k==='none');
+  if(!none && typeof MPSEL!=='undefined' && MPSEL && MPSEL.data) sel=mpAvImg(MPSEL.data);
+  try{ if(acc&&acc.avv&&!sel) sel=mpAvImg(acc.avv); }catch(e){}
+  var img=sel||av||'';
+  var nm=(typeof MPSEL!=='undefined'&&MPSEL)?(MPSEL.name||''):'';
+  var hint=none?'Без аватарки — покажем иконку с первым символом имени.'
+    :(nm?('Выбран: '+escH(nm)+'. Придёт вместе с комнатой.'):'Берётся из профиля. Можно загрузить свою фото или выбрать в галерее ниже.');
   return '<span class="mpx-lab">Аватар для лобби</span><div class="mpx-avrow">'
-    +'<div class="mpx-avrow">'
-    +(img?'<img src="'+img+'">':'<span class="mpx-avaq">?</span>')
-    +'<div><b>Аватар для лобби</b><br>Берётся из профиля — поменяй в профиле. Или выбери готовый в галерее ниже.</div></div>';
+    +(img?'<img src="'+img+'" alt="">':'<span class="mpx-avaq">'+(none?'∅':'?')+'</span>')
+    +'<div><b>Аватар для лобби</b><br>'+hint+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +'<button class="mpx-btn" style="width:auto;padding:8px 14px;font-size:12.5px" onclick="document.getElementById(\'mpxfile\').click()">📁 Загрузить фото</button>'
+    +(none?'':'<button class="mpx-btn" style="width:auto;padding:8px 14px;font-size:12.5px;opacity:.85" onclick="mpxAvoNone()">Без аватарки</button>')
+    +'<input id="mpxfile" type="file" accept="image/*" style="display:none" onchange="mpxPickFile(this)"></div></div>';
+}
+
+// локальная фото -> 32x32 RGBA base64 и выбор в лобби
+async function mpxPickFile(inp){
+  var f=inp&&inp.files&&inp.files[0]; if(!f)return;
+  try{
+    var dURL=await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(f);});
+    if(!/^data:image/.test(dURL))throw 0;
+    var img=await new Promise(function(res,rej){var i=new Image();i.onload=res;i.onerror=rej;i.src=dURL;});
+    var cv=document.createElement('canvas');cv.width=32;cv.height=32;var g=cv.getContext('2d',{willReadFrequently:true});
+    var sc=Math.min(1,32/img.width,32/img.height);g.fillStyle='#0b0e14';g.fillRect(0,0,32,32);
+    g.drawImage(img,(32-img.width*sc)/2,(32-img.height*sc)/2,img.width*sc,img.height*sc);
+    var d=g.getImageData(0,0,32,32).data;var bin='';for(var k=0;k<d.length;k++)bin+=String.fromCharCode(d[k]);
+    var b64=btoa(bin);
+    MPSEL={k:'local'+Date.now().toString(36),name:f.name||'Моя фото',data:b64};
+    try{localStorage.setItem('mpselav',JSON.stringify(MPSEL));}catch(e){}
+    toast('Фото загружено — аватар пойдёт вместе с комнатой');
+    var act=(document.getElementById('mpxt2')&&document.getElementById('mpxt2').className==='on')?'join':'create';
+    mpxTab(act);
+  }catch(e){toast('Не удалось прочитать фото (нужен JPG/PNG)')}
+}
+
+function mpxAvoNone(){
+  MPSEL={k:'none',name:'',data:''};
+  try{localStorage.setItem('mpselav','null');}catch(e){}
+  toast('Аватар отключён');
+  var act=(document.getElementById('mpxt2')&&document.getElementById('mpxt2').className==='on')?'join':'create';
+  mpxTab(act);
 }
 
 var _MPMAXV = null;
-function mpxMaxVal(){ try{ var L=localStorage.getItem('mpmax'); var n=(L?parseInt(L):5)||5; return Math.max(2, Math.min(5, n)); } catch(e){ return 5; } }
-function mpxSetMax(n){ n = Math.max(2, Math.min(5, parseInt(n) || 5)); _MPMAXV = n; try{ localStorage.setItem('mpmax', String(n)); }catch(e){} mpxSlotsRender(); }
-function mpxSlotsRender(){ var g=document.getElementById('mpxslots'); if(!g)return; var cur=(typeof mpxMaxVal==='function')?mpxMaxVal():5; h=''; for(var i=2;i<=5;i++){ var on=(i===cur); h+='<button style="padding:9px 20px;border-radius:12px;font:800 13px Segoe UI,sans-serif;cursor:pointer;border:1px solid '+(on?'rgba(46,232,122,.5)':'rgba(90,130,190,.25)')+';background:'+(on?'linear-gradient(135deg,#2ee87a,#1fbf5c)':'rgba(11,16,32,.9)')+';color:'+(on?'#fff':'#8b98ad')+';" onclick="mpxSetMax(' + i + ')">' + (i === 5 ? '5 — максимум' : i) + '</button>'; } g.innerHTML = h; }
+function mpxMaxVal(){ try{ var L=localStorage.getItem('mpmax'); var n=(L?parseInt(L):5)||5; return Math.max(1, Math.min(5, n)); } catch(e){ return 5; } }
+function mpxSetMax(n){ n = Math.max(1, Math.min(5, parseInt(n) || 5)); _MPMAXV = n; try{ localStorage.setItem('mpmax', String(n)); }catch(e){} mpxSlotsRender(); }
+function mpxSlotsRender(){ var g=document.getElementById('mpxslots'); if(!g)return; var cur=(typeof mpxMaxVal==='function')?mpxMaxVal():5; h=''; for(var i=1;i<=5;i++){ var on=(i===cur); h+='<button style="padding:9px 20px;border-radius:12px;font:800 13px Segoe UI,sans-serif;cursor:pointer;border:1px solid '+(on?'rgba(46,232,122,.5)':'rgba(90,130,190,.25)')+';background:'+(on?'linear-gradient(135deg,#2ee87a,#1fbf5c)':'rgba(11,16,32,.9)')+';color:'+(on?'#fff':'#8b98ad')+';" onclick="mpxSetMax(' + i + ')">' + (i === 1 ? '1 — соло' : (i === 5 ? '5 — максимум' : i)) + '</button>'; } g.innerHTML = h; }
 function mpxSlotsInit(){ var L=null; try{ L=localStorage.getItem('mpmax'); }catch(e){} if(L) _MPMAXV = parseInt(L) || null; mpxSlotsRender(); }
 
 function mpQuickJoin(){
@@ -2117,6 +2153,7 @@ async function mpToggleReady(){
 // делает аватар игрока (URL или dataURL) -> сырые RGBA 32x32 и сохраняет в файл mp-tool/avatar.bin
 async function mpGetAvatar(){
   try{
+    if(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.k==='none')return null;   // игрок нажал «Без аватарки»
     // выбранный в галерее Firebase аватар — уже сырые 4096 байт RGBA, отправляем как есть
     if(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.data){try{var raw=atob(MPSEL.data);if(raw.length===4096){var u8=new Uint8Array(4096);for(var q=0;q<4096;q++)u8[q]=raw.charCodeAt(q);var rA=await window.api.mpSaveAvatar(u8);if(rA&&rA.ok)return rA.path;}}catch(e){}}
     var src = null;
