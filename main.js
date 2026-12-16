@@ -1724,7 +1724,7 @@ ipcMain.handle('mp:create', (_, room, port, avatarPath, maxPlayers) => {
   const r = String(room || '').trim().slice(0, 40) || 'Star Room';
   let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
   const a = ['host', '--port', String(p), '--room', r];
-  const mx = Math.max(1, Math.min(5, parseInt(maxPlayers) || 5)); a.push('--max', String(mx));
+  const mx = Math.max(2, Math.min(5, parseInt(maxPlayers) || 5)); a.push('--max', String(mx));   // от 2 до 5: в одиночку комната не стартует
   const ap = String(avatarPath || '');
   try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
   const pid = mpSpawn(a);

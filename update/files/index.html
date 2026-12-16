@@ -373,11 +373,16 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx-slot .nm{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mpx-slot .st2{font-size:11.5px;opacity:.6;margin-top:3px}
 .mpx-slot.rd .st2{color:#7deca8;opacity:1;font-weight:700}
+.mpx-slot.emp{opacity:.55;border-style:dashed}
+.mpx-pill.warn{color:#ffcf7a;border-color:rgba(255,176,46,.45)}
+.mpx-pill.cp:hover{border-color:rgba(46,232,122,.5);color:#b6ffd3}
+.mpx-err{margin-bottom:18px;padding:14px 18px;border-radius:14px;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.45);color:#ffb3b3;font-size:13.5px;line-height:1.5}
 .mpx-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--ln);padding-top:16px}
 .mpx-close{background:rgba(255,92,92,.1);border:1px solid rgba(255,92,92,.35);color:#ff8f8f;border-radius:12px;padding:11px 18px;font:700 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .mpx-close:hover{background:rgba(255,92,92,.2)}
 .mpx-go{padding:14px 34px;border-radius:14px;font:800 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ee87a,#16b75c);color:#03160b;border:0}
 .mpx-go.off{background:rgba(255,176,46,.12);border:1px solid rgba(255,176,46,.4);color:#ffb85e}
+.mpx-go[disabled]{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .mpx-gob{margin-bottom:20px;padding:16px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(46,232,122,.14),rgba(90,140,255,.1));border:1px solid rgba(46,232,122,.4);font-size:16px;font-weight:700;color:#8ef0b4}
 /* галерея аватаров Firebase */
 .mpx-galhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:34px}
@@ -1899,31 +1904,32 @@ async function mpTick(){
 
   var h = '';
   if(s === 'error'){
-    h += '<div style="color:#ff6b6b;font-weight:600">Ошибка: ' + escH(st.err || '') + '</div><div style="height:8px"></div>';
+    h += '<div class="mpx-err"><b>Не получилось:</b> ' + escH(st.err || 'неизвестная ошибка') + '</div>';
   }
-  // верхняя панель состояния (статус сверху, действия снизу — кнопки переставлены)
+  // верхняя панель состояния
   var pl = (st.players || []);
+  var maxN = (st.max | 0) || 5;
   h += '<div class="mpx-top"><span class="mpx-rn">' + escH(st.room || 'Комната') + '</span>'
      + '<span class="mpx-badge' + (st.mode === 'host' ? '' : ' g') + '">' + (st.mode === 'host' ? 'ХОСТ' : 'ГОСТЬ') + '</span>'
      + '<span class="mpx-pill">Порт: ' + (st.port|0) + '</span>'
-     + '<span class="mpx-pill">Игроков: ' + pl.length + '/' + (st.max || 5) + '</span>';
+     + '<span class="mpx-pill' + (pl.length < 2 ? ' warn' : '') + '">Игроков: ' + pl.length + '/' + maxN + '</span>';
   if(st.mode === 'host' && ni){
     var caddr = ni.tailscale || ni.lan;
-    if(caddr) h += '<span class="mpx-pill" data-cp="' + escH(caddr) + '" onclick="mpCopy(this.dataset.cp)" title="Нажми, чтобы скопировать">' + (ni.tailscale ? 'Tailscale: ' : 'IP: ') + escH(caddr) + '</span>';
+    if(caddr) h += '<span class="mpx-pill cp" data-cp="' + escH(caddr) + '" onclick="mpCopy(this.dataset.cp)" title="Нажми, чтобы скопировать">' + (ni.tailscale ? 'Tailscale: ' : 'IP: ') + escH(caddr) + '</span>';
   }
   h += '</div>';
 
-  // сетка лобби: 5 слотов — имя, аватар и готовность каждого
+  // сетка лобби: слоты по размеру комнаты — имя, аватар и готовность каждого
   var selfIdx = (st.self | 0);
   h += '<div class="mpx-slots">';
-  var nsl = Math.min(5, Math.max(1, (st.max|0) || 5));
+  var nsl = Math.min(5, Math.max(2, maxN));
   for(var i = 0; i < nsl; i++){
     var p = pl[i];
     var nm = p ? escH(p.name) : 'Ожидание игрока…';
     var rdy = !!(p && p.ready);
     var av = p ? mpAvImg(p.av) : null;
     var me = (i === selfIdx);
-    h += '<div class="mpx-slot' + (rdy ? ' rd' : '') + (me ? ' me' : '') + '">'
+    h += '<div class="mpx-slot' + (rdy ? ' rd' : '') + (me ? ' me' : '') + (p ? '' : ' emp') + '">'
        + (av ? '<img src="' + av + '" alt="">' : '<span class="mpx-avaq">' + escH((nm.charAt(0) || '?')).toUpperCase() + '</span>')
        + '<div class="nm">' + nm + (me ? ' <span style="opacity:.55;font-weight:600">(ты)</span>' : '') + '</div>'
        + '<div class="st2">' + (rdy ? '✓ готов' : (p ? 'ожидает…' : 'свободно')) + '</div></div>';
@@ -1936,18 +1942,26 @@ async function mpTick(){
 
   // нижняя панель действий: «Закрыть» слева, крупная кнопка готовности справа
   var rdySelf = !!st.ready_self;
+  var canReady = pl.length >= 2;   // комната из одного человека игрой ещё не считается
+  var note;
+  if(!canReady) note = 'Ждём второго игрока — без него комната не стартует';
+  else if(rdySelf) note = mpLeftText(st);
+  else note = 'Нажми «Готов», когда всё подготовлено';
   h += '<div class="mpx-toolbar">'
      + '<button class="mpx-close" onclick="mpLeave()">' + (st.mode === 'host' ? 'Закрыть комнату' : 'Отключиться') + '</button>'
      + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">'
-     + '<span style="opacity:.6;font-size:12.5px">' + (rdySelf ? (mpLeftText(st) ? 'Осталось: ' + mpLeftText(st) : 'Ты готов — ждём старта') : 'Нажми «Готов», когда всё подготовлено') + '</span>'
-     + '<button class="mpx-go' + (rdySelf ? ' off' : '') + '" onclick="mpToggleReady()">' + (rdySelf ? '✓ Готов — отменить' : 'Готов') + '</button></div></div>';
+     + '<span style="opacity:.6;font-size:12.5px">' + note + '</span>'
+     + '<button class="mpx-go' + (rdySelf ? ' off' : '') + '"' + (canReady ? '' : ' disabled') + ' onclick="mpToggleReady()">'
+     + (rdySelf ? '✓ Готов — отменить' : 'Готов') + '</button></div></div>';
   box.innerHTML = h;
 }
 
+// кто ещё не готов — с именами, чтобы было видно, кого ждать
 function mpLeftText(st){
-  var n = 0; var pl = st.players || [];
-  for(var i = 1; i < pl.length; i++) if(!pl[i].ready) n++;
-  return n ? n + ' игрок(ов)' : '—';
+  var pl = st.players || [], wait = [];
+  for(var i = 0; i < pl.length; i++) if(!pl[i].ready) wait.push(pl[i].name || 'игрок');
+  if(!wait.length) return st.mode === 'go' ? 'Старт!' : 'Все готовы — жми старт';
+  return 'Ждём: ' + wait.join(', ');
 }
 
 function mpFormsHtml(st, ni){
@@ -1979,7 +1993,7 @@ function mpxTab(t){
       +'<p class="hint">Ты станешь хостом. Отправь другу IP/адрес Tailscale и порт комнаты — он подключится сам.</p>'
       +'<span class="mpx-lab">Название комнаты</span><input class="mpx-inp" type="text" id="mpn2" placeholder="Комната друга">'
       +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mpp2" value="27015"></span></div>'
-      +'<span class="mpx-lab">Размер комнаты — от 1 до 5 человек</span>'
+      +'<span class="mpx-lab">Размер комнаты — от 2 до 5 человек</span>'
       +'<div id="mpxslots" style="display:flex;gap:8px;margin:-2px 0 14px"></div>'
       +mpxAvRow()
       +'<button class="mpx-btn blu" onclick="mpCreate2()">Создать комнату</button></div>';
@@ -2045,11 +2059,25 @@ function mpxAvoNone(){
   mpxTab(act);
 }
 
+// Размер комнаты: 2..5. Один игрок — это не мультиплеер, поэтому «соло» убран:
+// раньше из-за него можно было создать комнату на 1 и стартовать в одиночку.
 var _MPMAXV = null;
-function mpxMaxVal(){ try{ var L=localStorage.getItem('mpmax'); var n=(L?parseInt(L):5)||5; return Math.max(1, Math.min(5, n)); } catch(e){ return 5; } }
-function mpxSetMax(n){ n = Math.max(1, Math.min(5, parseInt(n) || 5)); _MPMAXV = n; try{ localStorage.setItem('mpmax', String(n)); }catch(e){} mpxSlotsRender(); }
-function mpxSlotsRender(){ var g=document.getElementById('mpxslots'); if(!g)return; var cur=(typeof mpxMaxVal==='function')?mpxMaxVal():5; h=''; for(var i=1;i<=5;i++){ var on=(i===cur); h+='<button style="padding:9px 20px;border-radius:12px;font:800 13px Segoe UI,sans-serif;cursor:pointer;border:1px solid '+(on?'rgba(46,232,122,.5)':'rgba(90,130,190,.25)')+';background:'+(on?'linear-gradient(135deg,#2ee87a,#1fbf5c)':'rgba(11,16,32,.9)')+';color:'+(on?'#fff':'#8b98ad')+';" onclick="mpxSetMax(' + i + ')">' + (i === 1 ? '1 — соло' : (i === 5 ? '5 — максимум' : i)) + '</button>'; } g.innerHTML = h; }
-function mpxSlotsInit(){ var L=null; try{ L=localStorage.getItem('mpmax'); }catch(e){} if(L) _MPMAXV = parseInt(L) || null; mpxSlotsRender(); }
+function mpxMaxVal(){ try{ var L=localStorage.getItem('mpmax'); var n=(L?parseInt(L):5)||5; return Math.max(2, Math.min(5, n)); } catch(e){ return 5; } }
+function mpxSetMax(n){ n = Math.max(2, Math.min(5, parseInt(n) || 5)); _MPMAXV = n; try{ localStorage.setItem('mpmax', String(n)); }catch(e){} mpxSlotsRender(); }
+function mpxSlotsRender(){
+  var g = document.getElementById('mpxslots'); if(!g) return;
+  var cur = mpxMaxVal(), h = '';
+  for(var i = 2; i <= 5; i++){
+    var on = (i === cur);
+    h += '<button style="flex:1;padding:10px 0;border-radius:12px;font:800 13px Segoe UI,sans-serif;cursor:pointer;transition:.15s;'
+      +  'border:1px solid ' + (on ? 'rgba(46,232,122,.6)' : 'rgba(90,130,190,.25)') + ';'
+      +  'background:' + (on ? 'linear-gradient(135deg,#2ee87a,#1fbf5c)' : 'rgba(11,16,32,.9)') + ';'
+      +  'color:' + (on ? '#04180c' : '#8b98ad') + ';"'
+      +  ' onclick="mpxSetMax(' + i + ')">' + i + (i === 5 ? ' — максимум' : '') + '</button>';
+  }
+  g.innerHTML = h;
+}
+function mpxSlotsInit(){ mpxSlotsRender(); }
 
 function mpQuickJoin(){
   var L=window.__mplast||null; if(!L||!L.ip)return;

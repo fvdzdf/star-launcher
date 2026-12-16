@@ -1,16 +1,16 @@
 {
- "version": "1.4.7",
- "notes": "одно окно игры вместо двух; свободный мир без сюжета; очистка старых сессий",
+ "version": "1.4.8",
+ "notes": "мультиплеер от 2 до 5 человек: старт игры только когда готовы все и есть второй игрок (одиночный запуск больше не происходит); пинг в лобби; уникальные имена вместо путаницы слотов; порт освобождается сразу после закрытия комнаты; понятные сообщения об ошибках",
  "files": [
   {
    "p": "index.html",
-   "sha": "4862907f388eb8662380a11739540b20fc79c92b79e6ffb36a81623b88d750fd",
-   "size": 819833
+   "sha": "51a48ab1d56562bea96b2840a437c22ff3bad22c8b63f18af6fcfd22d082dcca",
+   "size": 821037
   },
   {
    "p": "main.js",
-   "sha": "8f2d5fc44b3e55905e53667a527fb782b01bba258e5d34471722e84c6947ad78",
-   "size": 139789
+   "sha": "1d4b9517017164e9927e96a8fd3f3b39fdec899590f1501f4cabac155c28c0b3",
+   "size": 139866
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "ccb066d1ad9d058520bcc5085de57782cb9c6716202eb7adf35c707a4c8ae9b5",
+   "sha": "855d72c19d342acbdc5cc23a1606306186b35e0200f2b672756ede89b8086b29",
    "size": 19
   },
   {
@@ -49,8 +49,8 @@
   },
   {
    "p": "port-files/mp-tool/mp-session.exe",
-   "sha": "880094983fe0795f76fec285d950818f5bf94f3ced59bc31910558f12ce9a443",
-   "size": 17920
+   "sha": "9834158e4a00b70ce5f5b79802ac7c414bd3cfe7823a87b18c07b15b7448003a",
+   "size": 20480
   },
   {
    "p": "assets/brand/game-loading.jpg",
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "0ImBDieGOqX0RLpHzoGXX8uQyXVGtS1xf8IRNf9o3u5tC+YrdqBaB58iwOOat2YRYKGZm19qQnGio4YrROR1Bg=="
+ "sig": "wqR66cTnjGyFWoNAER6Bn4PIczJzzJ9DS4nLg0iNPd0s3dgCfClhsHMH7mZ0gwU6ccP+JhNSc7olZM3mLLAnAg=="
 }
