@@ -1,11 +1,11 @@
 {
- "version": "1.4.2",
- "notes": "Исправлен счётчик игроков в лобби (динамический X/N); обновлён mp-session.exe — стабильнее соединение и передача аватаров; переработан интерфейс создания комнаты и вкладка «Мультиплеер»",
+ "version": "1.4.3",
+ "notes": "исправлена кнопка мультиплеера на главной: синтаксическая ошибка в скрипте раздела теперь не блокирует переключение вкладки",
  "files": [
   {
    "p": "index.html",
-   "sha": "bb7ab67d9fedb5d8929b1a7e74d65bd1dbce9ac07b55fe6c06dd893255ac488d",
-   "size": 816984
+   "sha": "ea7d9e37bbac06f5d9181ead62f2bb84d47a97fe629d7f7073701e8b9a858280",
+   "size": 816974
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "0f79a7c54ce0a0599bd3d6a56460996fd8793685052af6fba6b330091ab80c6b",
+   "sha": "b9c10ef1fd5c36cc78012e1c5ecf567e45c7b5e7adab12ee3368f107479580b2",
    "size": 19
   },
   {
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "AU0okBpZpfRQaqfJ76lFWL7X3wUd20NyDQg0iJp0+2J8+/Wgs5kmrg/cXMC7Me508XDofNg+qhjUTAk71T5uCQ=="
+ "sig": "/KpoJ8yYxUBMG0uYaovOmgyzs5RE9Ew24RdJIZj0ahm7BFL3DGJrp6A0TxILjuYueXw7fZa6p3GU+5Aq0HGPAw=="
 }
