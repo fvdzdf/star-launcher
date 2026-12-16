@@ -1,16 +1,16 @@
 {
- "version": "1.4.4",
- "notes": "Размер комнаты от 1 до 5 (включая соло), кнопка «Закрыть комнату» больше не открывает старый экран, в лобби можно загрузить своё фото или играть без аватарки",
+ "version": "1.4.5",
+ "notes": "Исправление exe-модуля: комната на 2 человека больше не открывается для 5; READY ждёт всех гостей; закрытие комнаты мгновенно; аватары лобби работают",
  "files": [
   {
    "p": "index.html",
-   "sha": "1d46d412cdbfb2f62010f9418aa29fc00368ea11a19e13c4f872817283ff4fe3",
-   "size": 819838
+   "sha": "4862907f388eb8662380a11739540b20fc79c92b79e6ffb36a81623b88d750fd",
+   "size": 819833
   },
   {
    "p": "main.js",
-   "sha": "fe7d466aad04bd71315d323da233cf44de64cd01330f4e3f2c1a7c964ab45c63",
-   "size": 132509
+   "sha": "0117cf93892afc48fc84804e7ee2b4d75203a43c6602b94f7a7c7f4b361c3a74",
+   "size": 134584
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "e0f1884cc4b234ed204ddfebbb13c7089ec9c5f234c171716adcda73fdab272d",
+   "sha": "57d6fd9455714c4d6a6ea2d36bec0b980f642a50efe83aaf22e3d1add50d43f8",
    "size": 19
   },
   {
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "nbO+G9Jk17JL5nJ7B+93UvuMl4zmcJvX4Y7P0CN2dPdQP3YS3SkRlt0y2syeIGhdFUyiBCvtLn5Ym5kswLaoCA=="
+ "sig": "hIGQFUIWfwEqT2RgT7yoFwiiXcA1D5OmDz7I6w6T3nZQfZzRJNs7XOGmlnRCE5xRlAJbny4L6DA8j1iV0Dt9CQ=="
 }

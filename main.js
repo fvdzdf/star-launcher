@@ -1609,8 +1609,8 @@ const MP_EXE_SRC = () => path.join(app.isPackaged ? process.resourcesPath : __di
 let mpProc = null;
 
 ipcMain.handle('mp:status', async () => {
-  try { const s = MP_EXE_SRC(), d = path.join(MP_DIR(), 'mp-session.exe'); if (s && fs2.existsSync(s) && fs2.existsSync(d) && Buffer.compare(fs2.readFileSync(s), fs2.readFileSync(d)) !== 0) fs2.copyFileSync(s, d); } catch(e){}
   const fs2 = require('fs');
+  try { mpEnsureExe(); } catch (e) {}
   const installed = fs2.existsSync(path.join(MP_DIR(), 'mp-session.exe'));
   let st = null;
   try { st = JSON.parse(fs2.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); } catch (e) {}
@@ -1635,11 +1635,38 @@ ipcMain.handle('mp:install', async () => {
 // («listen fail: ... адрес сокета» — это она). Убиваем до старта нового.
 const mpKillOrphan = () => { try { require('child_process').execSync('taskkill /F /IM mp-session.exe >nul 2>&1', { stdio: 'ignore', windowsHide: true }); } catch (e) {} };
 
+// Перед каждым запуском сессии гарантируем, что в MP_DIR лежит актуальный exe.
+// Если старая сессия ещё работает или файл заблокирован системой — копия не пройдёт,
+// поэтому убиваем процесс и пробуем снова. Так «комната для 2» больше никогда
+// не откроется old-версией exe с max=5, а READY не запустит игру без гостей.
+const mpEnsureExe = () => {
+  try {
+    const fsE = require('fs'), cryptoE = require('crypto');
+    const s = MP_EXE_SRC(), d = path.join(MP_DIR(), 'mp-session.exe');
+    if (!s || !fsE.existsSync(s)) return false;
+    const sb = fsE.readFileSync(s);
+    const sha = b => cryptoE.createHash('sha256').update(b).digest('hex');
+    let db = null; try { if (fsE.existsSync(d)) db = fsE.readFileSync(d); } catch (e) {}
+    if (db && db.length === sb.length && sha(sb) === sha(db)) return true; // уже актуальная версия
+    fsE.mkdirSync(path.dirname(d), { recursive: true });
+    for (let i = 0; i < 3; i++) {
+      try { mpKillOrphan(); fsE.copyFileSync(s, d); } catch (e) {}
+      if (!fsE.existsSync(d)) continue;
+      try { if (sha(fsE.readFileSync(d)) === sha(sb)) return true; } catch (e) {}
+    }
+    return false;
+  } catch (e) { return false; }
+};
+
 const mpSpawn = args => {
   const role = String((args && args[0]) || '');
   try {
     if (mpProc) { try { mpProc.kill(); } catch {} mpProc = null; }
     mpKillOrphan();
+    mpEnsureExe();
+    // Состояние прошлой сессии не должно ни блокировать запуск, ни показывать в UI мёртвую комнату
+    const fsS0 = require('fs');
+    ['state.json', 'role.txt'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsS0.existsSync(p)) fsS0.unlinkSync(p); } catch (e) {} });
     const fsS = require('fs');
     // Помним собственную роль: если state.json ещё не написан (гонка старта),
     // кнопка «Готов» не запишет лишний готовность-файл и не потеряет готовность.
@@ -1744,6 +1771,9 @@ ipcMain.handle('mp:leave', () => {
   mpProc = null;
   // Чистим и старую сессию: флаг готовности, состояние и разрешение авто-запуска
   const fsL = require('fs');
+  // Сразу убираем состояние сессии: иначе UI продолжает показывать «старую» комнату
+  // и кнопка закрытия выглядит так, что срабатывает только через ~5 секунд.
+  ['state.json', 'role.txt'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsL.existsSync(p)) fsL.unlinkSync(p); } catch (e) {} });
   ['host.ready.flag', 'client.ready.flag'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsL.existsSync(p)) fsL.unlinkSync(p); } catch (e) {} });
   try { mpLaunched = false; } catch (e) {}
   return { ok: true };
