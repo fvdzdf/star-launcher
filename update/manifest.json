@@ -1,15 +1,15 @@
 {
- "version": "1.4.3",
- "notes": "исправлена кнопка мультиплеера на главной: синтаксическая ошибка в скрипте раздела теперь не блокирует переключение вкладки",
+ "version": "1.4.4",
+ "notes": "Размер комнаты от 1 до 5 (включая соло), кнопка «Закрыть комнату» больше не открывает старый экран, в лобби можно загрузить своё фото или играть без аватарки",
  "files": [
   {
    "p": "index.html",
-   "sha": "ea7d9e37bbac06f5d9181ead62f2bb84d47a97fe629d7f7073701e8b9a858280",
-   "size": 816974
+   "sha": "1d46d412cdbfb2f62010f9418aa29fc00368ea11a19e13c4f872817283ff4fe3",
+   "size": 819838
   },
   {
    "p": "main.js",
-   "sha": "e310724060b1074c3d19d3183b6cbb0f28f8101bbc5a39d745dcc85d253b1e32",
+   "sha": "fe7d466aad04bd71315d323da233cf44de64cd01330f4e3f2c1a7c964ab45c63",
    "size": 132509
   },
   {
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "b9c10ef1fd5c36cc78012e1c5ecf567e45c7b5e7adab12ee3368f107479580b2",
+   "sha": "e0f1884cc4b234ed204ddfebbb13c7089ec9c5f234c171716adcda73fdab272d",
    "size": 19
   },
   {
@@ -49,8 +49,8 @@
   },
   {
    "p": "port-files/mp-tool/mp-session.exe",
-   "sha": "072fa33b94b08367736c857016bf9d0d3096a14fc4234b7df5fdb011ee42be1e",
-   "size": 18432
+   "sha": "880094983fe0795f76fec285d950818f5bf94f3ced59bc31910558f12ce9a443",
+   "size": 17920
   },
   {
    "p": "assets/brand/game-loading.jpg",
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "/KpoJ8yYxUBMG0uYaovOmgyzs5RE9Ew24RdJIZj0ahm7BFL3DGJrp6A0TxILjuYueXw7fZa6p3GU+5Aq0HGPAw=="
+ "sig": "nbO+G9Jk17JL5nJ7B+93UvuMl4zmcJvX4Y7P0CN2dPdQP3YS3SkRlt0y2syeIGhdFUyiBCvtLn5Ym5kswLaoCA=="
 }
