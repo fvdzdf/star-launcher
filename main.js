@@ -1609,6 +1609,7 @@ const MP_EXE_SRC = () => path.join(app.isPackaged ? process.resourcesPath : __di
 let mpProc = null;
 
 ipcMain.handle('mp:status', async () => {
+  try { const s = MP_EXE_SRC(), d = path.join(MP_DIR(), 'mp-session.exe'); if (s && fs2.existsSync(s) && fs2.existsSync(d) && Buffer.compare(fs2.readFileSync(s), fs2.readFileSync(d)) !== 0) fs2.copyFileSync(s, d); } catch(e){}
   const fs2 = require('fs');
   const installed = fs2.existsSync(path.join(MP_DIR(), 'mp-session.exe'));
   let st = null;
@@ -1630,9 +1631,22 @@ ipcMain.handle('mp:install', async () => {
   } catch (e) { return { ok: false, error: String((e && e.message) || e).slice(0, 150) }; }
 });
 
+// Прошлый запуск лаунчера мог оставить сироту mp-session.exe, которая держит порт
+// («listen fail: ... адрес сокета» — это она). Убиваем до старта нового.
+const mpKillOrphan = () => { try { require('child_process').execSync('taskkill /F /IM mp-session.exe >nul 2>&1', { stdio: 'ignore', windowsHide: true }); } catch (e) {} };
+
 const mpSpawn = args => {
+  const role = String((args && args[0]) || '');
   try {
     if (mpProc) { try { mpProc.kill(); } catch {} mpProc = null; }
+    mpKillOrphan();
+    const fsS = require('fs');
+    // Помним собственную роль: если state.json ещё не написан (гонка старта),
+    // кнопка «Готов» не запишет лишний готовность-файл и не потеряет готовность.
+    if (role === 'host' || role === 'client') { try { fsS.mkdirSync(MP_DIR(), { recursive: true }); fsS.writeFileSync(path.join(MP_DIR(), 'role.txt'), role); } catch (e) {}
+      // Старые флаг-готовности прошлой сессии не должны сразу «засчитывать» готовность
+      ['host.ready.flag', 'client.ready.flag'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsS.existsSync(p)) fsS.unlinkSync(p); } catch (e) {} });
+    }
     const exe = path.join(MP_DIR(), 'mp-session.exe');
     if (!require('fs').existsSync(exe)) return null;
     mpProc = spawn(exe, args, { detached: true, stdio: 'ignore' });
@@ -1641,10 +1655,11 @@ const mpSpawn = args => {
   } catch (e) { mpProc = null; return null; }
 };
 
-ipcMain.handle('mp:create', (_, room, port, avatarPath) => {
+ipcMain.handle('mp:create', (_, room, port, avatarPath, maxPlayers) => {
   const r = String(room || '').trim().slice(0, 40) || 'Star Room';
   let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
   const a = ['host', '--port', String(p), '--room', r];
+  const mx = Math.max(2, Math.min(5, parseInt(maxPlayers) || 5)); a.push('--max', String(mx));
   const ap = String(avatarPath || '');
   try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
   const pid = mpSpawn(a);
@@ -1674,9 +1689,10 @@ ipcMain.handle('mp:saveAvatar', (_, buf) => {
 });
 
 // кнопка «Готов»: пишет/снимает ready.flag для роли текущей сессии (host/client)
-icpcMain.handle('mp:ready', (_, on) => {
+ipcMain.handle('mp:ready', (_, on) => {
   let role = 'client';
-  try { const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); if (st && st.mode === 'host') role = 'host'; } catch (e) {}
+  try { const r = fs.readFileSync(path.join(MP_DIR(), 'role.txt'), 'utf8').trim(); if (r === 'host' || r === 'client') role = r; } catch (e) {}
+  try { const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); if (st && Date.now() - (st.updated || 0) < 60000 && st.mode) role = st.mode === 'host' ? 'host' : 'client'; } catch (e) {}
   const f = path.join(MP_DIR(), role + '.ready.flag');
   try {
     fs.mkdirSync(MP_DIR(), { recursive: true });
@@ -1686,7 +1702,7 @@ icpcMain.handle('mp:ready', (_, on) => {
 });
 
 // порт + IP машины для отображения в лобби («твой порт», Tailscale/LAN)
-icpcMain.handle('mp:netinfo', () => {
+ipcMain.handle('mp:netinfo', () => {
   let port = 0;
   try { const st = JSON.parse(fs.readFileSync(path.join(MP_DIR(), 'state.json'), 'utf8')); if (st) port = st.port | 0; } catch (e) {}
   let ts = '', lan = '';
@@ -1723,8 +1739,13 @@ setInterval(() => {
 }, 1500);
 
 ipcMain.handle('mp:leave', () => {
+  try { mpKillOrphan(); } catch {}
   try { if (mpProc) mpProc.kill(); } catch {}
   mpProc = null;
+  // Чистим и старую сессию: флаг готовности, состояние и разрешение авто-запуска
+  const fsL = require('fs');
+  ['host.ready.flag', 'client.ready.flag'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsL.existsSync(p)) fsL.unlinkSync(p); } catch (e) {} });
+  try { mpLaunched = false; } catch (e) {}
   return { ok: true };
 });
 

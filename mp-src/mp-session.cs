@@ -22,6 +22,7 @@ class MpSession
     // без неё строки теряются при параллельной записи (потерялся Log("GO..."))
     static readonly object LogSync = new object();
     static string _room = "Star Room";
+    static int _maxRoom = MAX_ROOM; // лимит игроков (2..5), задаётся --max
     static int _hostPort = 27015;
     static bool _goSent = false;
     static bool _goSeen = false;
@@ -100,6 +101,7 @@ class MpSession
         sb.Append("\"ready_self\": ").Append(ReadyFlag(isHost ? "host" : "client") ? "true" : "false").Append(", ");
         sb.Append("\"self\": ").Append(selfIdx).Append(", ");
         sb.Append("\"updated\": ").Append(NowMs()).Append(", ");
+        sb.Append("\"max\": ").Append(_maxRoom).Append(", ");
         sb.Append("\"players\": [");
         for (int i = 0; i < players.Count; i++)
         {
@@ -175,6 +177,7 @@ class MpSession
         _room = GetStr(args, "--room", "Star Room");
         _hostName = CleanName(GetStr(args, "--name", "Игрок"));
         _hostAv = ReadAv(GetStr(args, "--avatarfile", ""));
+        _maxRoom = Math.Max(2, Math.Min(MAX_ROOM, GetInt(args, "--max", MAX_ROOM)));
         _hostPort = port;
 
         TcpListener l;
@@ -192,7 +195,7 @@ class MpSession
 
     static void Accept(TcpListener l)
     {
-        if (_goSent || Conns.Count >= MAX_ROOM - 1) return; // комната полна или игра уже стартовала
+        if (_goSent || Conns.Count >= _maxRoom - 1) return; // комната полна или игра уже стартовала
         TcpClient tc;
         try { tc = l.AcceptTcpClient(); } catch { return; }
         Thread th = new Thread(() => ServeGuest(tc));
@@ -219,7 +222,7 @@ class MpSession
                     Conn c;
                     lock (Sync)
                     {
-                        if (_goSent || Conns.Count >= MAX_ROOM - 1) { w.WriteLine("FULL"); w.Flush(); return; }
+                        if (_goSent || Conns.Count >= _maxRoom - 1) { w.WriteLine("FULL"); w.Flush(); return; }
                         c = new Conn(); c.S = s; c.Name = CleanName(p.Length > 1 ? p[1] : "Игрок");
                         Conns.Add(c);
                     }

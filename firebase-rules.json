@@ -2,6 +2,12 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "mp_avatars": {
+      "$rules": {
+        ".read": true,
+        ".write": true
+      }
+    },
     "users": {
       "$code": {
         ".read": true,

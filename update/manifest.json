@@ -1,21 +1,21 @@
 {
- "version": "1.4.1",
- "notes": "Новое изображение для карточки мультиплеера; исправления соединения в мультиплеере (стабильный вход, без переподключений)",
+ "version": "1.4.2",
+ "notes": "Исправлен счётчик игроков в лобби (динамический X/N); обновлён mp-session.exe — стабильнее соединение и передача аватаров; переработан интерфейс создания комнаты и вкладка «Мультиплеер»",
  "files": [
   {
    "p": "index.html",
-   "sha": "19943284f3fae9c97a40ee218a9bff8e9e092a889a586a9f21cfa3fc406b97ef",
-   "size": 800873
+   "sha": "bb7ab67d9fedb5d8929b1a7e74d65bd1dbce9ac07b55fe6c06dd893255ac488d",
+   "size": 816984
   },
   {
    "p": "main.js",
-   "sha": "06b44167d5e139bdf05776e114fee0373a0e46a3896bc6932d77d3b1d5a74710",
-   "size": 130240
+   "sha": "e310724060b1074c3d19d3183b6cbb0f28f8101bbc5a39d745dcc85d253b1e32",
+   "size": 132509
   },
   {
    "p": "preload.js",
-   "sha": "ca3a26c045b603f15b26ab2974c81e8b10ae9da54aa62e27c379bbedd900d48b",
-   "size": 4773
+   "sha": "936637cff0025f868bb0dc622488a0fa5b32d90eabf0ce518a188f71b4ba7a59",
+   "size": 4821
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "8ab1ab0632811f253052ef54ab382b74db22a5cce42fc1bb09f84be284dd8fb3",
+   "sha": "0f79a7c54ce0a0599bd3d6a56460996fd8793685052af6fba6b330091ab80c6b",
    "size": 19
   },
   {
@@ -49,7 +49,7 @@
   },
   {
    "p": "port-files/mp-tool/mp-session.exe",
-   "sha": "d292cf8f35d3355f1adaecdf252b32134922e3ad80c908afacf41b3cca1851fb",
+   "sha": "072fa33b94b08367736c857016bf9d0d3096a14fc4234b7df5fdb011ee42be1e",
    "size": 18432
   },
   {
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "+8Mgea45BHwCXSEy8dBa3XNqgPRb+G3rQT7xgE+Q8M2BDKPCKSGLm4kiN+R70UJnPdCr0oiIOpzTQjet39T5CQ=="
+ "sig": "AU0okBpZpfRQaqfJ76lFWL7X3wUd20NyDQg0iJp0+2J8+/Wgs5kmrg/cXMC7Me508XDofNg+qhjUTAk71T5uCQ=="
 }

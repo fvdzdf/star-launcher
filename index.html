@@ -328,6 +328,67 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mp-gobanner b{font-size:18px;color:#5bd978}
 .mp-gobanner p{margin:6px 0 0;font-size:13px;color:#a9bfae}
 @keyframes mpgo{0%,100%{opacity:1}50%{opacity:.75}}
+/* ===== Star RP — интерфейс лобби мультиплеера v2 ===== */
+.mpx{max-width:1240px;margin:0 auto}
+.mpx-hero{position:relative;border-radius:22px;overflow:hidden;min-height:190px;display:flex;align-items:center;padding:36px 40px;margin-bottom:24px;background:#0a0e16 url("assets/buttons/multiplayer.jpg") center/cover no-repeat}
+.mpx-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(7,11,20,.93) 0%,rgba(7,11,20,.74) 48%,rgba(7,11,20,.12) 100%)}
+.mpx-hero h1{font-size:30px;font-weight:800;margin:0 0 8px;letter-spacing:.4px}
+.mpx-hero p{opacity:.85;font-size:14px;line-height:1.5;margin:0 0 12px;max-width:560px}
+.mpx-chips{display:flex;flex-wrap:wrap;gap:8px}
+.mpx-chip{font-size:11px;font-weight:700;padding:5px 11px;border-radius:99px;background:rgba(46,232,122,.12);border:1px solid rgba(46,232,122,.35);color:#8ef0b4}
+.mpx-chip.b{background:rgba(90,140,255,.1);border-color:rgba(90,140,255,.35);color:#a9c6ff}
+.mpx-seg{display:inline-flex;border:1px solid rgba(90,130,190,.28);border-radius:14px;overflow:hidden;background:rgba(13,18,30,.92)}
+.mpx-seg button{padding:12px 28px;font:700 13px "Segoe UI",system-ui,sans-serif;background:transparent;color:#93a0b6;border:0;cursor:pointer;transition:.2s}
+.mpx-seg button.on{background:linear-gradient(135deg,#2f8cf0,#1c6bd6);color:#fff}
+.mpx-grid,.mpx-row2{display:flex;gap:10px}
+.mpx-card{background:rgba(15,21,35,.9);border:1px solid rgba(90,130,190,.22);border-radius:18px;padding:26px;position:relative;overflow:hidden;margin-top:16px}
+.mpx-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
+.mpx-card.c::before{background:linear-gradient(90deg,#2f8cf0,transparent)}
+.mpx-card.j::before{background:linear-gradient(90deg,#2ee87a,transparent)}
+.mpx-card h3{font-size:16px;font-weight:800;margin:0 0 4px}
+.mpx-card .hint{opacity:.65;font-size:12.5px;line-height:1.5;margin:0 0 18px;max-width:98%}
+.mpx-lab{display:block;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#7f93b2;margin:14px 0 6px}
+.mpx-inp{width:100%;box-sizing:border-box;background:#0b1020;border:1px solid rgba(90,130,190,.25);border-radius:12px;padding:11px 14px;color:#e6edf8;font:600 14px "Segoe UI",system-ui,sans-serif;outline:none}
+.mpx-inp:focus{border-color:rgba(90,140,255,.55)}
+.mpx-row2>span{flex:1}
+.mpx-btn{width:100%;margin-top:20px;padding:15px;border:0;border-radius:14px;font:800 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;transition:.2s;background:linear-gradient(135deg,#2ee87a,#16b75c);color:#03160b}
+.mpx-btn:hover{filter:brightness(1.08)}
+.mpx-btn.blu{background:linear-gradient(135deg,#3d95f5,#1d6cd8);color:#fff}
+.mpx-avrow{display:flex;align-items:center;gap:14px;background:rgba(20,27,44,.75);border:1px solid rgba(90,130,190,.2);border-radius:14px;padding:12px 14px}
+.mpx-avrow img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid rgba(120,150,200,.35);flex:none}
+.mpx-avaq{width:52px;height:52px;border-radius:50%;background:#141b2c;border:1px solid rgba(120,150,200,.3);display:inline-flex;align-items:center;justify-content:center;color:#6f80a0;font-weight:800;flex:none}
+.mpx-avrow div{font-size:12.5px;line-height:1.4}
+/* активная сессия */
+.mpx-top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:rgba(15,21,35,.9);border:1px solid rgba(90,130,190,.22);border-radius:16px;padding:16px 20px;margin-bottom:20px}
+.mpx-rn{font-size:21px;font-weight:800}
+.mpx-badge{font-size:10.5px;font-weight:800;letter-spacing:.7px;padding:4px 10px;border-radius:99px;background:rgba(46,232,122,.14);color:#7deca8;border:1px solid rgba(46,232,122,.4)}
+.mpx-badge.g{background:rgba(90,140,255,.12);color:#a9c6ff;border-color:rgba(90,140,255,.4)}
+.mpx-pill{font-size:12.5px;padding:6px 12px;border-radius:99px;background:rgba(20,27,44,.8);border:1px solid rgba(90,130,190,.25);color:#aebbd2}
+.mpx-pill[onclick]{cursor:pointer}
+.mpx-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px;margin-bottom:22px}
+.mpx-slot{background:rgba(18,24,38,.9);border:1px solid rgba(90,130,190,.25);border-radius:16px;padding:14px 10px;text-align:center;transition:.2s}
+.mpx-slot.rd{border-color:rgba(46,232,122,.55);box-shadow:0 0 14px rgba(46,232,122,.1)}
+.mpx-slot.me{border-color:rgba(90,140,255,.5)}
+.mpx-slot img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:1px solid rgba(120,150,200,.3);display:block;margin:0 auto 8px}
+.mpx-slot .nm{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpx-slot .st2{font-size:11.5px;opacity:.6;margin-top:3px}
+.mpx-slot.rd .st2{color:#7deca8;opacity:1;font-weight:700}
+.mpx-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--ln);padding-top:16px}
+.mpx-close{background:rgba(255,92,92,.1);border:1px solid rgba(255,92,92,.35);color:#ff8f8f;border-radius:12px;padding:11px 18px;font:700 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.mpx-close:hover{background:rgba(255,92,92,.2)}
+.mpx-go{padding:14px 34px;border-radius:14px;font:800 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ee87a,#16b75c);color:#03160b;border:0}
+.mpx-go.off{background:rgba(255,176,46,.12);border:1px solid rgba(255,176,46,.4);color:#ffb85e}
+.mpx-gob{margin-bottom:20px;padding:16px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(46,232,122,.14),rgba(90,140,255,.1));border:1px solid rgba(46,232,122,.4);font-size:16px;font-weight:700;color:#8ef0b4}
+/* галерея аватаров Firebase */
+.mpx-galhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:34px}
+.mpx-galhead h3{font-size:15px;font-weight:800;margin:0}
+.mpx-pub{background:rgba(20,27,44,.8);border:1px solid rgba(90,130,190,.3);color:#a9c6ff;border-radius:12px;padding:9px 16px;font:700 12.5px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.mpx-gal{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.mpx-ava{width:60px;height:60px;border-radius:50%;object-fit:cover;border:1px solid rgba(120,150,200,.3);cursor:pointer;transition:.15s;background:#141b2c}
+.mpx-ava:hover{transform:scale(1.07)}
+.mpx-ava.sel{border:2px solid #2ee87a;box-shadow:0 0 10px rgba(46,232,122,.35)}
+.mpx-empty{opacity:.55;font-size:12.5px;padding:6px 0}
+@media(max-width:640px){.mpx-toolbar{flex-direction:column-reverse;align-items:stretch}.mpx-go{width:100%}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><symbol id="lg" viewBox="0 0 40 32"><polygon points="11.5,12.3 9.13,2.79 8.36,9.66" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 9.13,2.79 13.04,8.50" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 13.04,8.50" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 15.59,12.59" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 15.59,12.59" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 12.49,16.28" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 12.49,16.28" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 8.02,14.47" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.02,14.47" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.36,9.66" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><path d="M18,13 C24,18 32,21 40,20 C32,26.5 22,25.5 15.5,17.5 Z" fill="#ffb21f"/><path d="M15,19 C20,24.5 27,27.5 36,28.5 C28,31 19,29.5 13,22 Z" fill="#ff8200"/></symbol></svg>
 <div id="lava"></div><img id="elogo" alt="" src="assets/brand/logo.png" data-n="logo" onerror="icErr(this)"><div id="elec"></div>
@@ -366,7 +427,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
    <div class="lbl" data-t="x_modes"></div><div id="srvs" hidden></div>
     <div class="modes">
      <div class="mode story" onclick="playStory()"><div class="mbg"></div><div class="mbody"><h3 data-t="x_story"></h3><p data-t="x_storyd"></p><button class="btn" data-t="play" onclick="event.stopPropagation();playStory()"></button></div></div>
-     <div class="mode mp2" style="cursor:pointer" onclick="mpOpen()" title="Мультиплеер"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div></div>
+     <div class="mode mp2" style="cursor:pointer" onclick="go('mp')" title="Мультиплеер"><div class="mbg"></div><div class="mbody"><h3 data-t="x_mp"></h3><p data-t="x_mpd"></p></div></div>
     <div class="donplate" title="Донат на развитие Port 2.0" onclick="window.api?.open('https://www.donationalerts.com/r/star_project')"><div class="dpglow"></div><div class="dpic">💜</div><b data-t="x_don"></b></div>
     </div></div>
   <div class="pg" id="p-srv"></div>
@@ -1817,8 +1878,9 @@ async function mpTick(){
   var box = document.getElementById('mplx'); if(!box) return;
   var info = await mpFetch();
   if(!info.installed){
-    box.innerHTML = '<p style="opacity:.7">Модуль мультиплеера ещё не распакован. Он встроен в лаунчер и активируется одной кнопкой.</p>'
-      + '<div style="margin:10px 0"><button class="btn g" onclick="mpInstIn()">Установить</button></div>';
+    box.innerHTML = '<div class="mpx-card" style="text-align:center;padding:40px"><h3>Модуль мультиплеера ещё не распакован</h3>' +
+      '<p class="hint">Он встроен в лаунчер и активируется одной кнопкой — файлы скачивать не нужно.</p>' +
+      '<button class="mpx-btn" style="width:auto;padding:12px 34px;margin-top:0" onclick="mpInstIn()">Установить модуль</button></div>';
     return;
   }
   var st = info.state || null;
@@ -1826,8 +1888,12 @@ async function mpTick(){
   var s = (st && st.status) || 'none';
 
   if(!st || s === 'offline' || s === 'disconnected'){
-    // нет активной сессии -> формы создания/подключения
+    // нет активной сессии -> форма создания/подключения.
+    // Уже нарисована? Не перерисовываем — иначе ввод сбрасывается каждым тиком опроса.
+    if(document.getElementById('mpxpanel')) return;
     box.innerHTML = mpFormsHtml(st, ni);
+    mpxTab('create');
+    mpxLoadGal();
     return;
   }
 
@@ -1835,45 +1901,46 @@ async function mpTick(){
   if(s === 'error'){
     h += '<div style="color:#ff6b6b;font-weight:600">Ошибка: ' + escH(st.err || '') + '</div><div style="height:8px"></div>';
   }
-  // твоя комната и порт
-  if(st.mode === 'host' && st.port){
-    h += '<div class="mp-portbox"><b>Твой порт: ' + (st.port|0) + '</b><div style="font-size:13px;opacity:.75">Отправь другу вместе с IP ниже — комната принимает до 5 игроков</div>';
-    if(ni && ni.tailscale) h += '<button class="btn g sm" onclick="mpCopy(\'' + ni.tailscale + '\')">Tailscale: ' + escH(ni.tailscale) + ' · скопировать</button><br>';
-    else if(ni && ni.lan) h += '<button class="btn g sm" onclick="mpCopy(\'' + ni.lan + '\')">Локальный IP: ' + escH(ni.lan) + ' · скопировать</button><br>';
-    h += '</div>';
-  }
-
-  // лобби: 5 слотов, имя и аватар каждого, готовность
+  // верхняя панель состояния (статус сверху, действия снизу — кнопки переставлены)
   var pl = (st.players || []);
+  h += '<div class="mpx-top"><span class="mpx-rn">' + escH(st.room || 'Комната') + '</span>'
+     + '<span class="mpx-badge' + (st.mode === 'host' ? '' : ' g') + '">' + (st.mode === 'host' ? 'ХОСТ' : 'ГОСТЬ') + '</span>'
+     + '<span class="mpx-pill">Порт: ' + (st.port|0) + '</span>'
+     + '<span class="mpx-pill">Игроков: ' + pl.length + '/' + (st.max || 5) + '</span>';
+  if(st.mode === 'host' && ni){
+    var caddr = ni.tailscale || ni.lan;
+    if(caddr) h += '<span class="mpx-pill" data-cp="' + escH(caddr) + '" onclick="mpCopy(this.dataset.cp)" title="Нажми, чтобы скопировать">' + (ni.tailscale ? 'Tailscale: ' : 'IP: ') + escH(caddr) + '</span>';
+  }
+  h += '</div>';
+
+  // сетка лобби: 5 слотов — имя, аватар и готовность каждого
   var selfIdx = (st.self | 0);
-  h += '<div class="mp-lobby">';
-  for(var i = 0; i < 5; i++){
+  h += '<div class="mpx-slots">';
+  var nsl = Math.min(5, Math.max(2, (st.max|0) || 5));
+  for(var i = 0; i < nsl; i++){
     var p = pl[i];
-    var name = p ? escH(p.name) : 'Ожидание игрока…';
-    var ready = p && p.ready;
+    var nm = p ? escH(p.name) : 'Ожидание игрока…';
+    var rdy = !!(p && p.ready);
     var av = p ? mpAvImg(p.av) : null;
-    var isMe = (i === selfIdx);
-    h += '<div class="mp-slot' + (ready ? ' rd' : '') + (isMe ? ' me' : '') + '">'
-       + '<div class="mp-ava">' + (av ? '<img src="' + av + '">' : '<span>' + escH(name.charAt(0) || '?').toUpperCase() + '</span>') + '</div>'
-       + '<div><b>' + name + '</b>' + (isMe ? ' <small style="opacity:.6">(ты)</small>' : '') + (i === 0 && st.mode === 'host' ? ' <small style="color:#7ec8ff">ХОСТ</small>' : '')
-       + '<div class="mp-rd">' + (ready ? '✓ Готов' : (isMe ? '' : 'Ожидает готовности…')) + '</div></div></div>';
+    var me = (i === selfIdx);
+    h += '<div class="mpx-slot' + (rdy ? ' rd' : '') + (me ? ' me' : '') + '">'
+       + (av ? '<img src="' + av + '" alt="">' : '<span class="mpx-avaq">' + escH((nm.charAt(0) || '?')).toUpperCase() + '</span>')
+       + '<div class="nm">' + nm + (me ? ' <span style="opacity:.55;font-weight:600">(ты)</span>' : '') + '</div>'
+       + '<div class="st2">' + (rdy ? '✓ готов' : (p ? 'ожидает…' : 'свободно')) + '</div></div>';
   }
   h += '</div>';
 
   if(s === 'go'){
-    h += '<div class="mp-gobanner">🚀 Все готовы — игра запускается одновременно на всех компьютерах…</div>';
-  } else if(st.mode === 'host' || s === 'listening'){
-    // кнопка готовности (для хоста) + инфа
-    var rdy = st.ready_self;
-    h += '<div style="margin:12px 0"><button class="btn ' + (rdy ? 'g red sm' : 'g') + '" onclick="mpToggleReady()">' + (rdy ? '✓ Ты готов — отменить' : 'Готов') + '</button>'
-       + '<span style="opacity:.6;font-size:13px;margin-left:10px">' + (st.ready_self ? 'Осталось: ' + mpLeftText(st) : 'Нажми «Готов», когда всё подготовлено') + '</span></div>';
-    h += '<button class="btn g sm red" style="margin-top:6px" onclick="mpLeave()">Закрыть комнату</button>';
-  } else {
-    // гость
-    var rdy = st.ready_self;
-    h += '<div style="margin:12px 0"><button class="btn ' + (rdy ? 'g red sm' : 'g') + '" onclick="mpToggleReady()">' + (rdy ? '✓ Ты готов — отменить' : 'Готов') + '</button></div>';
-    h += '<button class="btn g sm red" style="margin-top:6px" onclick="mpLeave()">Отключиться</button>';
+    h += '<div class="mpx-gob">🚀 Все готовы — игра запускается одновременно на всех компьютерах. Сюжет и интро отключены.</div>';
   }
+
+  // нижняя панель действий: «Закрыть» слева, крупная кнопка готовности справа
+  var rdySelf = !!st.ready_self;
+  h += '<div class="mpx-toolbar">'
+     + '<button class="mpx-close" onclick="mpLeave()">' + (st.mode === 'host' ? 'Закрыть комнату' : 'Отключиться') + '</button>'
+     + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">'
+     + '<span style="opacity:.6;font-size:12.5px">' + (rdySelf ? (mpLeftText(st) ? 'Осталось: ' + mpLeftText(st) : 'Ты готов — ждём старта') : 'Нажми «Готов», когда всё подготовлено') + '</span>'
+     + '<button class="mpx-go' + (rdySelf ? ' off' : '') + '" onclick="mpToggleReady()">' + (rdySelf ? '✓ Готов — отменить' : 'Готов') + '</button></div></div>';
   box.innerHTML = h;
 }
 
@@ -1884,25 +1951,145 @@ function mpLeftText(st){
 }
 
 function mpFormsHtml(st, ni){
-  var roomV = (st && st.room) ? escH(st.room) : '';
-  var portV = (st && st.port) ? (st.port|0) : 27015;
-  return '<p style="opacity:.7">Комната на 5 человек: ты хост, к тебе могут подключиться 4 друга. После подключения в лобби появятся ник и аватар каждого. Когда все нажмут «Готов», игра запустится у всех одновременно.</p>'
-    + '<div class="sec"><b>Создать комнату</b></div>'
-    + '<div class="row"><input type="text" id="mpn2" value="' + roomV + '" placeholder="Название комнаты" style="width:200px">'
-    + '<input type="number" id="mpp2" value="' + portV + '" style="width:90px" title="Порт">'
-    + '<button class="btn g" onclick="mpCreate2()">Создать</button></div>'
-    + '<div class="sec"><b>Подключиться к другу</b></div>'
-    + '<div class="row"><input type="text" id="mph2" placeholder="IP или Tailscale 100.x.y.z" style="width:200px">'
-    + '<input type="number" id="mhp2" value="' + portV + '" style="width:90px" title="Порт">'
-    + '<input type="text" id="mpnm2" placeholder="Твоё имя" style="width:140px">'
-    + '<button class="btn g" onclick="mpJoin2()">Подключиться</button></div>';
+  var last = '';
+  try{ var L = JSON.parse(localStorage.getItem('mplast') || 'null');
+    if(L && L.ip){ window.__mplast = L; last = '<div class="mpx-chips" style="margin-top:16px"><span class="mpx-chip b" onclick="mpQuickJoin()">Подключиться к ' + escH(L.name || 'другу') + '</span></div>'; } }catch(e){}
+  return '<div class="mpx">' +
+    '<div class="mpx-hero"><div><h1>MULTIPLAYER — Star RP</h1>' +
+    '<p>Комната на 5 человек: хост запускает игру, друзья подключаются по IP. Когда все готовы — старт одновременно у всех, без сюжета и интро.</p>' +
+    '<div class="mpx-chips"><span class="mpx-chip">до 5 игроков</span><span class="mpx-chip">синхронный запуск</span><span class="mpx-chip b">аватары через Firebase</span></div>' + last + '</div></div>' +
+    '<div class="mpx-seg" id="mpxseg"><button id="mpxt1" class="on" onclick="mpxTab(\'create\')">Создать лобби</button><button id="mpxt2" onclick="mpxTab(\'join\')">Подключиться</button></div>' +
+    '<div id="mpxpanel"></div>' +
+    '<div class="mpx-galhead"><h3>Аватары сообщества — Firebase</h3><button class="mpx-pub" onclick="mpxPub()">Опубликовать свой</button></div>' +
+    '<div id="mpxgal" style="margin-top:14px"></div></div>';
+}
+
+// ===== вкладки лобби, сохранение ввода и галерея Firebase =====
+function mpxSaveInp(){ try{ window._MPINP = window._MPINP || {}; ['mpn2','mpp2','mph2','mhp2','mpnm2'].forEach(function(id){ var e=document.getElementById(id); if(e) window._MPINP[id]=e.value; }); }catch(e){} }
+function mpxRestoreInp(){ try{ ['mpn2','mpp2','mph2','mhp2','mpnm2'].forEach(function(id){ var e=document.getElementById(id),v=(window._MPINP||{})[id]; if(e&&v!==undefined)e.value=v; }); }catch(e){} }
+
+function mpxTab(t){
+  var b1=document.getElementById('mpxt1'),b2=document.getElementById('mpxt2');
+  if(b1)b1.className=(t==='create'?'on':'');
+  if(b2)b2.className=(t==='join'?'on':'');
+  mpxSaveInp();
+  var el=document.getElementById('mpxpanel'); if(!el)return;
+  if(t==='create'){
+    el.innerHTML='<div class="mpx-card c"><h3>Создать лобби</h3>'
+      +'<p class="hint">Ты станешь хостом. Отправь другу IP/адрес Tailscale и порт комнаты — он подключится сам.</p>'
+      +'<span class="mpx-lab">Название комнаты</span><input class="mpx-inp" type="text" id="mpn2" placeholder="Комната друга">'
+      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mpp2" value="27015"></span></div>'
+      +'<span class="mpx-lab">Размер комнаты — максимум 5 человек</span>'
+      +'<div id="mpxslots" style="display:flex;gap:8px;margin:-2px 0 14px"></div>'
+      +'
+      +mpxAvRow()
+      +'<button class="mpx-btn blu" onclick="mpCreate2()">Создать комнату</button></div>';
+    mpxSlotsInit();
+  }else{
+    var L=window.__mplast||null,last='';
+    if(L&&L.ip)last='<span class="mpx-lab">Недавние</span><div class="mpx-chips"><span class="mpx-chip b" onclick="mpQuickJoin()">'+escH(L.name||'друг')+' · '+escH(L.ip)+':'+(L.port|0)+'</span></div>';
+    el.innerHTML='<div class="mpx-card j"><h3>Подключиться к другу</h3>'
+      +'<p class="hint">Чтобы играть через интернет, оба ПК должны быть в одной сети Tailscale (настройки → инструкция). Впиши адрес хоста из его комнаты.</p>'
+      +'<span class="mpx-lab">IP или адрес хоста</span><input class="mpx-inp" type="text" id="mph2" placeholder="100.x.y.z (Tailscale) или 192.168.0.5">'
+      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mhp2" value="27015"></span>'
+      +'<span><span class="mpx-lab">Твоё имя</span><input class="mpx-inp" type="text" id="mpnm2" placeholder="Игрок"></span></div>'
+      +last+mpxAvRow()
+      +'<button class="mpx-btn" onclick="mpJoin2()">Подключиться</button></div>';
+  }
+  mpxRestoreInp();
+}
+
+function mpxAvRow(){
+  var av=null,sel=null;
+  try{ if(acc&&acc.avatar)av=mpAvImg(acc.avatar); }catch(e){}
+  try{ if(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.data)sel=mpAvImg(MPSEL.data); }catch(e){}
+  var img=av||(sel||'');
+  return '<span class="mpx-lab">Аватар для лобби</span><div class="mpx-avrow">'
+    +'<div class="mpx-avrow">'
+    +(img?'<img src="'+img+'">':'<span class="mpx-avaq">?</span>')
+    +'<div><b>Аватар для лобби</b><br>Берётся из профиля — поменяй в профиле. Или выбери готовый в галерее ниже.</div></div>';
+}
+
+var _MPMAXV = null;
+function mpxMaxVal(){ try{ var L=localStorage.getItem('mpmax'); var n=(L?parseInt(L):5)||5; return Math.max(2, Math.min(5, n)); } catch(e){ return 5; } }
+function mpxSetMax(n){ n = Math.max(2, Math.min(5, parseInt(n) || 5)); _MPMAXV = n; try{ localStorage.setItem('mpmax', String(n)); }catch(e){} mpxSlotsRender(); }
+function mpxSlotsRender(){ var g=document.getElementById('mpxslots'); if(!g)return; var cur=(typeof mpxMaxVal==='function')?mpxMaxVal():5; h=''; for(var i=2;i<=5;i++){ var on=(i===cur); h+='<button style="padding:9px 20px;border-radius:12px;font:800 13px Segoe UI,sans-serif;cursor:pointer;border:1px solid '+(on?'rgba(46,232,122,.5)':'rgba(90,130,190,.25)')+';background:'+(on?'linear-gradient(135deg,#2ee87a,#1fbf5c)':'rgba(11,16,32,.9)')+';color:'+(on?'#fff':'#8b98ad')+';" onclick="mpxSetMax(' + i + ')">' + (i === 5 ? '5 — максимум' : i) + '</button>'; } g.innerHTML = h; }
+function mpxSlotsInit(){ var L=null; try{ L=localStorage.getItem('mpmax'); }catch(e){} if(L) _MPMAXV = parseInt(L) || null; mpxSlotsRender(); }
+
+function mpQuickJoin(){
+  var L=window.__mplast||null; if(!L||!L.ip)return;
+  var i=document.getElementById('mph2'); if(i)i.value=L.ip;
+  var n=document.getElementById('mpnm2'); if(n&&L.name)n.value=L.name;
+  var p=document.getElementById('mhp2'); if(p)p.value=(L.port||27015);
+  toast('Заполнено — жми «Подключиться»');
+}
+
+// галерея аватаров в Firebase Realtime Database (нужно открыть правила mp_avatars)
+var MPSEL=null,_MPGAL=[];
+function mpxLoadGal(){
+  var g=document.getElementById('mpxgal'); if(!g)return;
+  db('mp_avatars').then(function(j){
+    _MPGAL=[]; if(j)for(var k in j)_MPGAL.push({k:k,v:j[k]});
+    try{ var S=JSON.parse(localStorage.getItem('mpselav')||'null'); if(S&&S.data)MPSEL=S; }catch(e){}
+    _MPGAL.sort(function(a,b){return (b.v.ts||0)-(a.v.ts||0)});
+    if(_MPGAL.length>24)_MPGAL=_MPGAL.slice(0,24);
+    mpxGalRender();
+  }).catch(function(){
+    g.innerHTML='<div class="mpx-empty">Галерея недоступна — открой в Firebase правила ветку «mp_avatars» на чтение и запись.</div>';
+  });
+}
+function mpxGalRender(){
+  var g=document.getElementById('mpxgal'); if(!g)return; var h='';
+  if(!_MPGAL.length)h='<div class="mpx-empty">В галерее пока пусто. Опубликуй свой аватар — друзьям так проще выбрать одинаковых персонажей.</div>';
+  _MPGAL.forEach(function(it){
+    var img=mpAvImg(it.v.data); var sel=(MPSEL&&MPSEL.k===it.k)?' sel':'';
+    h+='<img class="mpx-ava'+sel+'" src="'+(img||'')+'" title="'+escH(it.v.name||'Аватар')+'" onclick="mpxPick(&quot;'+it.k+'&quot;)" alt="">';
+  });
+  g.innerHTML=h;
+}
+function mpxPick(k){
+  var it=null; _MPGAL.forEach(function(x){ if(x.k===k)it=x; });
+  if(!it)return;
+  MPSEL={k:k,name:it.v.name||'Аватар',data:it.v.data||''};
+  try{ localStorage.setItem('mpselav',JSON.stringify(MPSEL)); }catch(e){}
+  mpxGalRender();
+  var act=(document.getElementById('mpxt2')&&document.getElementById('mpxt2').className==='on')?'join':'create';
+  mpxTab(act); toast('Аватар выбран — отправится при создании/подключении');
+}
+async function mpxPub(){
+  var nm=((typeof acc!=='undefined'&&acc&&(acc.username||acc.name))||'Игрок').slice(0,24);
+  var b64=null;
+  if(MPSEL&&MPSEL.data){ b64=MPSEL.data; } // уже сырые 32x32 RGBA в base64
+  else{
+    var src=(typeof acc!=='undefined'&&acc&&acc.avatar)?acc.avatar:null;
+    if(!src||!/^data:|^https?:/.test(src)){ toast('Сначала выбери свой аватар в галерее ниже'); return; }
+    try{
+      var img=new Image(); img.crossOrigin='anonymous';
+      await new Promise(function(res,rej){ img.onload=res; img.onerror=rej; img.src=src; });
+      var cv=document.createElement('canvas'); cv.width=32; cv.height=32;
+      var g=cv.getContext('2d',{willReadFrequently:true});
+      var sc=Math.min(1,32/img.width,32/img.height);
+      g.fillStyle='#0b0e14'; g.fillRect(0,0,32,32);
+      g.drawImage(img,(32-img.width*sc)/2,(32-img.height*sc)/2,img.width*sc,img.height*sc);
+      var d=g.getImageData(0,0,32,32).data; var bin='';
+      for(var i=0;i<d.length;i++)bin+=String.fromCharCode(d[i]);
+      b64=btoa(bin);
+    }catch(e){ toast('Не удалось прочитать текущий аватар'); return; }
+  }
+  try{ if(atob(b64).length!==4096)throw 0; }catch(e){ toast('Аватар повреждён — нужно ровно 32x32 RGBA'); return; }
+  var key='ava'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await db('mp_avatars/'+key,'PUT',{name:nm,data:b64,ts:Date.now()});
+  MPSEL={k:key,name:nm,data:b64};
+  try{ localStorage.setItem('mpselav',JSON.stringify(MPSEL)); }catch(e){}
+  toast('Аватар опубликован в галерее');
+  mpxLoadGal();
 }
 
 async function mpCreate2(){
   var room = (document.getElementById('mpn2')||{}).value || 'Star Room';
   var port = parseInt((document.getElementById('mpp2')||{}).value) || 27015;
   var av = await mpGetAvatar();
-  var r = await window.api.mpCreate(room, port, av);   // av — путь к файлу avatar.bin или null
+  var r = await window.api.mpCreate(room, port, av, mpxMaxVal());   // av — путь к файлу avatar.bin или null
   if(r && r.ok){ setTimeout(mpRender, 600); } else { toast((r&&r.error)||'Не удалось создать комнату — проверь порт'); }
 }
 
@@ -1931,6 +2118,8 @@ async function mpToggleReady(){
 // делает аватар игрока (URL или dataURL) -> сырые RGBA 32x32 и сохраняет в файл mp-tool/avatar.bin
 async function mpGetAvatar(){
   try{
+    // выбранный в галерее Firebase аватар — уже сырые 4096 байт RGBA, отправляем как есть
+    if(typeof MPSEL!=='undefined'&&MPSEL&&MPSEL.data){try{var raw=atob(MPSEL.data);if(raw.length===4096){var u8=new Uint8Array(4096);for(var q=0;q<4096;q++)u8[q]=raw.charCodeAt(q);var rA=await window.api.mpSaveAvatar(u8);if(rA&&rA.ok)return rA.path;}}catch(e){}}
     var src = null;
     if(typeof acc !== 'undefined' && acc && acc.avatar) src = acc.avatar;
     else if(acc && acc.avv) src = acc.avv;
