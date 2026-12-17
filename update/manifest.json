@@ -1,21 +1,21 @@
 {
- "version": "1.4.8",
- "notes": "мультиплеер от 2 до 5 человек: старт игры только когда готовы все и есть второй игрок (одиночный запуск больше не происходит); пинг в лобби; уникальные имена вместо путаницы слотов; порт освобождается сразу после закрытия комнаты; понятные сообщения об ошибках",
+ "version": "1.4.9",
+ "notes": "мультиплеер: полировка раздела, надёжный запуск игры и обновление exe-модуля из пакета обновлений; кнопка «Запустить игру вручную»; исправлены видимость заголовка и мобильная сетка лобби",
  "files": [
   {
    "p": "index.html",
-   "sha": "51a48ab1d56562bea96b2840a437c22ff3bad22c8b63f18af6fcfd22d082dcca",
-   "size": 821037
+   "sha": "b766252e9c64fb0ab531b9e81f81338e3d37bbfa09d5c07f5cab1427233837f2",
+   "size": 827359
   },
   {
    "p": "main.js",
-   "sha": "1d4b9517017164e9927e96a8fd3f3b39fdec899590f1501f4cabac155c28c0b3",
-   "size": 139866
+   "sha": "15a85296f0aac387276d8d3967eaabfc5075160e6af0df4fd62b948e107b70ba",
+   "size": 142621
   },
   {
    "p": "preload.js",
-   "sha": "936637cff0025f868bb0dc622488a0fa5b32d90eabf0ce518a188f71b4ba7a59",
-   "size": 4821
+   "sha": "1cb288573722996e49d5091c658d341717a281f93c602d647c82090af343ed56",
+   "size": 4909
   },
   {
    "p": "uninstall.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "version.json",
-   "sha": "855d72c19d342acbdc5cc23a1606306186b35e0200f2b672756ede89b8086b29",
+   "sha": "c295c9a46ae978d0b90897de278aa3998f4af4d8df3824132db2ded1679ed8ab",
    "size": 19
   },
   {
@@ -49,8 +49,8 @@
   },
   {
    "p": "port-files/mp-tool/mp-session.exe",
-   "sha": "9834158e4a00b70ce5f5b79802ac7c414bd3cfe7823a87b18c07b15b7448003a",
-   "size": 20480
+   "sha": "33769e590c26d050648f46611ecb10cebf9a045dcafc1cb405f0e02bd8447ac0",
+   "size": 20992
   },
   {
    "p": "assets/brand/game-loading.jpg",
@@ -138,5 +138,5 @@
    "size": 1412
   }
  ],
- "sig": "wqR66cTnjGyFWoNAER6Bn4PIczJzzJ9DS4nLg0iNPd0s3dgCfClhsHMH7mZ0gwU6ccP+JhNSc7olZM3mLLAnAg=="
+ "sig": "QaAXrVfXelDj0d+Veh2coz2F/FN/bHR0uaafCkm6sJ42DjXmRR7Mv3HgyRQYuPok+2snA1WfWRkjvIuSdzFuDA=="
 }

@@ -75,9 +75,10 @@ contextBridge.exposeInMainWorld('api', {
   gtaApply: c => ipcRenderer.invoke('gta:apply', c),
   mpStatus: () => ipcRenderer.invoke('mp:status'),
   mpInstall: () => ipcRenderer.invoke('mp:install'),
-  mpCreate: (room, port, avatarPath, maxPlayers) => ipcRenderer.invoke('mp:create', room, port, avatarPath, maxPlayers),
-  mpJoin: (host, port, name) => ipcRenderer.invoke('mp:join', host, port, name),
+  mpCreate: (room, port, avatarPath, maxPlayers, name) => ipcRenderer.invoke('mp:create', room, port, avatarPath, maxPlayers, name),
+  mpJoin: (host, port, name, avatarPath) => ipcRenderer.invoke('mp:join', host, port, name, avatarPath),
   mpLeave: () => ipcRenderer.invoke('mp:leave'),
+  mpLaunch: () => ipcRenderer.invoke('mp:launch'),
   mpSaveAvatar: (b) => ipcRenderer.invoke('mp:saveAvatar', b),
   mpReady: (on) => ipcRenderer.invoke('mp:ready', on),
   mpNetInfo: () => ipcRenderer.invoke('mp:netinfo')

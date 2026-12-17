@@ -332,7 +332,8 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx{max-width:1240px;margin:0 auto}
 .mpx-hero{position:relative;border-radius:22px;overflow:hidden;min-height:190px;display:flex;align-items:center;padding:36px 40px;margin-bottom:24px;background:#0a0e16 url("assets/buttons/multiplayer.jpg") center/cover no-repeat}
 .mpx-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(7,11,20,.93) 0%,rgba(7,11,20,.74) 48%,rgba(7,11,20,.12) 100%)}
-.mpx-hero h1{font-size:30px;font-weight:800;margin:0 0 8px;letter-spacing:.4px}
+.mpx-hero>div{position:relative;z-index:1}   /* текст поверх затемняющей подложки, иначе заголовок тонул в фоне */
+.mpx-hero h1{font-size:30px;font-weight:800;margin:0 0 8px;letter-spacing:.4px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
 .mpx-hero p{opacity:.85;font-size:14px;line-height:1.5;margin:0 0 12px;max-width:560px}
 .mpx-chips{display:flex;flex-wrap:wrap;gap:8px}
 .mpx-chip{font-size:11px;font-weight:700;padding:5px 11px;border-radius:99px;background:rgba(46,232,122,.12);border:1px solid rgba(46,232,122,.35);color:#8ef0b4}
@@ -341,7 +342,7 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx-seg button{padding:12px 28px;font:700 13px "Segoe UI",system-ui,sans-serif;background:transparent;color:#93a0b6;border:0;cursor:pointer;transition:.2s}
 .mpx-seg button.on{background:linear-gradient(135deg,#2f8cf0,#1c6bd6);color:#fff}
 .mpx-grid,.mpx-row2{display:flex;gap:10px}
-.mpx-card{background:rgba(15,21,35,.9);border:1px solid rgba(90,130,190,.22);border-radius:18px;padding:26px;position:relative;overflow:hidden;margin-top:16px}
+.mpx-card{background:rgba(13,18,30,.96);border:1px solid rgba(90,130,190,.22);border-radius:18px;padding:26px;position:relative;overflow:hidden;margin-top:16px}
 .mpx-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
 .mpx-card.c::before{background:linear-gradient(90deg,#2f8cf0,transparent)}
 .mpx-card.j::before{background:linear-gradient(90deg,#2ee87a,transparent)}
@@ -359,14 +360,14 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx-avaq{width:52px;height:52px;border-radius:50%;background:#141b2c;border:1px solid rgba(120,150,200,.3);display:inline-flex;align-items:center;justify-content:center;color:#6f80a0;font-weight:800;flex:none}
 .mpx-avrow div{font-size:12.5px;line-height:1.4}
 /* активная сессия */
-.mpx-top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:rgba(15,21,35,.9);border:1px solid rgba(90,130,190,.22);border-radius:16px;padding:16px 20px;margin-bottom:20px}
+.mpx-top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:rgba(13,18,30,.96);border:1px solid rgba(90,130,190,.22);border-radius:16px;padding:16px 20px;margin-bottom:20px}
 .mpx-rn{font-size:21px;font-weight:800}
 .mpx-badge{font-size:10.5px;font-weight:800;letter-spacing:.7px;padding:4px 10px;border-radius:99px;background:rgba(46,232,122,.14);color:#7deca8;border:1px solid rgba(46,232,122,.4)}
 .mpx-badge.g{background:rgba(90,140,255,.12);color:#a9c6ff;border-color:rgba(90,140,255,.4)}
-.mpx-pill{font-size:12.5px;padding:6px 12px;border-radius:99px;background:rgba(20,27,44,.8);border:1px solid rgba(90,130,190,.25);color:#aebbd2}
+.mpx-pill{font-size:12.5px;padding:6px 12px;border-radius:99px;background:rgba(15,21,35,.94);border:1px solid rgba(90,130,190,.3);color:#b6c3d8;line-height:1.35}
 .mpx-pill[onclick]{cursor:pointer}
 .mpx-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px;margin-bottom:22px}
-.mpx-slot{background:rgba(18,24,38,.9);border:1px solid rgba(90,130,190,.25);border-radius:16px;padding:14px 10px;text-align:center;transition:.2s}
+.mpx-slot{background:rgba(14,20,33,.96);border:1px solid rgba(90,130,190,.3);border-radius:16px;padding:14px 10px;text-align:center;transition:.2s}
 .mpx-slot.rd{border-color:rgba(46,232,122,.55);box-shadow:0 0 14px rgba(46,232,122,.1)}
 .mpx-slot.me{border-color:rgba(90,140,255,.5)}
 .mpx-slot img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:1px solid rgba(120,150,200,.3);display:block;margin:0 auto 8px}
@@ -378,12 +379,12 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx-pill.cp:hover{border-color:rgba(46,232,122,.5);color:#b6ffd3}
 .mpx-err{margin-bottom:18px;padding:14px 18px;border-radius:14px;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.45);color:#ffb3b3;font-size:13.5px;line-height:1.5}
 .mpx-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--ln);padding-top:16px}
-.mpx-close{background:rgba(255,92,92,.1);border:1px solid rgba(255,92,92,.35);color:#ff8f8f;border-radius:12px;padding:11px 18px;font:700 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.mpx-close{background:#2a1518;border:1px solid rgba(255,92,92,.45);color:#ff9c9c;border-radius:12px;padding:11px 18px;font:700 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .mpx-close:hover{background:rgba(255,92,92,.2)}
 .mpx-go{padding:14px 34px;border-radius:14px;font:800 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:linear-gradient(135deg,#2ee87a,#16b75c);color:#03160b;border:0}
-.mpx-go.off{background:rgba(255,176,46,.12);border:1px solid rgba(255,176,46,.4);color:#ffb85e}
+.mpx-go.off{background:#2c2110;border:1px solid rgba(255,176,46,.5);color:#ffc97a}
 .mpx-go[disabled]{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
-.mpx-gob{margin-bottom:20px;padding:16px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(46,232,122,.14),rgba(90,140,255,.1));border:1px solid rgba(46,232,122,.4);font-size:16px;font-weight:700;color:#8ef0b4}
+.mpx-gob{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:20px;padding:16px 22px;border-radius:16px;background-color:#0b2118;background-image:linear-gradient(135deg,rgba(46,232,122,.16),rgba(90,140,255,.1));border:1px solid rgba(46,232,122,.5);font-size:15px;font-weight:700;color:#a5f7c4;line-height:1.45}
 /* галерея аватаров Firebase */
 .mpx-galhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:34px}
 .mpx-galhead h3{font-size:15px;font-weight:800;margin:0}
@@ -393,7 +394,16 @@ body:has(#load.on) #elogo,body:has(#load.on) #elec{opacity:0}
 .mpx-ava:hover{transform:scale(1.07)}
 .mpx-ava.sel{border:2px solid #2ee87a;box-shadow:0 0 10px rgba(46,232,122,.35)}
 .mpx-empty{opacity:.55;font-size:12.5px;padding:6px 0}
-@media(max-width:640px){.mpx-toolbar{flex-direction:column-reverse;align-items:stretch}.mpx-go{width:100%}}
+.mpx-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
+.mpx-help{margin-top:16px;font-size:12.5px;line-height:1.6;color:#9fb0c9}
+.mpx-help summary{cursor:pointer;color:#a9c6ff;font-weight:700;padding:6px 0}
+.mpx-help ol{margin:8px 0 0 18px;padding:0}
+.mpx-help p{margin:8px 0 0;opacity:.7}
+.mpx-tabbtn{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.mpx-enter{opacity:.6;font-size:12px;margin-top:8px}
+.mpx-note{margin:-6px 0 16px;padding:11px 16px;border-radius:12px;background:rgba(255,176,46,.08);border:1px solid rgba(255,176,46,.3);color:#ffd79a;font-size:12.5px;line-height:1.5}
+@media(max-width:900px){.mpx-hero{padding:26px 22px;min-height:160px}.mpx-hero h1{font-size:23px}.mpx-top{gap:8px 10px;padding:13px 14px}.mpx-rn{font-size:18px;width:100%}.mpx{padding:0 6px}.mpx-slots{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.mpx-slot{padding:12px 8px}.mpx-toolbar{flex-wrap:wrap}}
+@media(max-width:640px){.mpx{padding:0}.mpx-toolbar{flex-direction:column-reverse;align-items:stretch}.mpx-go{width:100%}.mpx-hero{padding:20px 16px}.mpx-hero h1{font-size:20px}.mpx-card{padding:18px}.mpx-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mpx-seg{display:flex;width:100%}.mpx-seg button{flex:1;padding:11px 8px}.mpx-row2{flex-direction:column;gap:0}.mpx-avrow{flex-wrap:wrap}.mpx-top{padding:12px}.mpx-slot .nm{font-size:13px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><symbol id="lg" viewBox="0 0 40 32"><polygon points="11.5,12.3 9.13,2.79 8.36,9.66" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 9.13,2.79 13.04,8.50" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 13.04,8.50" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.81,7.11 15.59,12.59" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 15.59,12.59" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 19.01,18.60 12.49,16.28" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 12.49,16.28" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 7.83,21.39 8.02,14.47" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.02,14.47" fill="#ffb21f" stroke="#ffb21f" stroke-width=".4" stroke-linejoin="round"/><polygon points="11.5,12.3 1.72,11.62 8.36,9.66" fill="#ff8200" stroke="#ff8200" stroke-width=".4" stroke-linejoin="round"/><path d="M18,13 C24,18 32,21 40,20 C32,26.5 22,25.5 15.5,17.5 Z" fill="#ffb21f"/><path d="M15,19 C20,24.5 27,27.5 36,28.5 C28,31 19,29.5 13,22 Z" fill="#ff8200"/></symbol></svg>
 <div id="lava"></div><img id="elogo" alt="" src="assets/brand/logo.png" data-n="logo" onerror="icErr(this)"><div id="elec"></div>
@@ -1758,90 +1768,14 @@ async function pickPort(pc){
 </script>
 
 <script>
-// ===== Мультиплеер: комнаты до 5 человек (хост + 4 гостя) =====
-var _mpT = null;
-function mpClose(){ if(_mpT){ clearInterval(_mpT); _mpT = null; } try{ mdlClose(); }catch(e){} }
+// ===== Раздел «Мультиплеер»: лобби на 5 слотов, готовность, автозапуск игры =====
+// Старое модальное окно (mpOpen/mpCreate/mpJoin/mpStatusHtml) удалено: раздел
+// «Мультиплеер» теперь рисует mpRender() ниже. Здесь остались только общие
+// помощники, которыми пользуется новый интерфейс.
 async function mpFetch(){ try{ return await window.api.mpStatus(); } catch(e){ return { installed:false, state:null }; } }
-
-function mpStatusHtml(st){
-  if(!st) return '<div style="opacity:.6">Комната ещё не запущена. Создайте свою или подключитесь к другу.</div>';
-  var s = st.status || '';
-  var col = (s === 'listening' || s === 'connected') ? '#5bd978' : (s === 'connecting' ? '#ffb02e' : (s === 'error' ? '#ff5c5c' : '#8a8a8a'));
-  var h = '<div id="mpst"><b style="color:' + col + '">' + escH((st.mode || '').toUpperCase() + ' — ' + s) + '</b>';
-  if(st.room) h += ' · комната: ' + escH(st.room);
-  if(st.port) h += ' · порт: ' + parseInt(st.port);
-  var pl = st.players || [];
-  for(var i = 0; i < pl.length; i++){
-    var p = pl[i];
-    h += '<div style="font-size:12px;opacity:.85;margin-top:4px">' + escH(p.name || '?') + ' — пинг ' + (p.lat | 0) + ' мс</div>';
-  }
-  if(st.err) h += '<div style="color:#ff5c5c;font-size:12px;margin-top:6px">' + escH(st.err) + '</div>';
-  return h + '</div>';
-}
-
-async function mpOpen(){
-  if(_mpT){ clearInterval(_mpT); _mpT = null; }
-  var info = await mpFetch();
-  if(!info.installed){
-    mdl('<h3>Мультиплеер</h3>'
-      + '<p>Модуль мультиплеера встроен в лаунчер, но остаётся скрытым, пока не установлен. Нажмите «Установить» — он распакуется на компьютер и будет готов к работе. В комнате до 5 человек: хост + 4 гостя. Для игры через интернет за NAT — Tailscale.</p>'
-      + '<div style="margin-top:12px"><button class="btn g" onclick="mpDoInstall()">Установить</button> <button class="lnk" onclick="mpClose()">Закрыть</button></div>');
-    return;
-  }
-  var st = info.state || null;
-  var roomV = (st && st.room) ? escH(st.room) : 'Star Room';
-  var portV = escH(String((st && st.port) || 27015));
-  mdl('<h3>Мультиплеер — комнаты до 5 человек</h3>'
-    + '<div id="mpst">' + mpStatusHtml(st) + '</div>'
-    + '<div style="height:14px"></div>'
-    + '<b>Создать комнату</b><br>'
-    + 'Название: <input type="text" id="mpr" value="' + roomV + '" style="width:250px"><br>'
-    + 'Порт: <input type="number" id="mpp" value="' + portV + '" style="width:110px"><br>'
-    + '<div style="margin-top:8px"><button class="btn g" onclick="mpCreate()">Создать</button></div><br>'
-    + '<b>Подключиться к чужой комнате</b><br>'
-    + 'Адрес (IP или Tailscale 100.x.y.z): <input type="text" id="mph" style="width:250px"><br>'
-    + 'Порт: <input type="number" id="mhp" value="' + portV + '" style="width:110px"> Имя: <input type="text" id="mpn" value="Игрок" style="width:150px"><br>'
-    + '<div style="margin-top:8px"><button class="btn g" onclick="mpJoin()">Подключиться</button> '
-    + ((st && (st.mode === 'host' || st.status === 'connected')) ? '<button class="lnk" style="color:#ff5c5c" onclick="mpLeave()">Закрыть сессию</button>' : '')
-    + '</div><br>'
-    + '<details><summary style="cursor:pointer"><b>Tailscale — как подключить друга</b></summary><ol style="font-size:13px;line-height:1.6">'
-    + '<li>Вы: установите Tailscale (tailscale.com/download), войдите через Google-аккаунт.</li>'
-    + '<li>Вы: в трее значок Tailscale → скопируйте свой IP (начинается с 100.x.y.z) и отправьте другу любым мессенджером.</li>'
-    + '<li>Друг: установит Tailscale и войдёт в ту же сеть (тот же аккаунт или принятое приглашение).</li>'
-    + '<li>Друг: у вас «Мультиплеер» → «Подключиться к чужой комнате»: адрес = скопированный IP, порт — 27015.</li>'
-    + '</ol></details>'
-    + '<br><button class="lnk" onclick="mpClose()">Закрыть</button>');
-  _mpT = setInterval(function(){
-    mpFetch().then(function(i2){ var el = document.getElementById('mpst'); if(el) el.innerHTML = mpStatusHtml(i2.state); });
-  }, 2000);
-}
-
-async function mpDoInstall(){
-  try{
-    var r = await window.api.mpInstall();
-    if(r && r.ok){ mdl('<h3>Установлено</h3><p>Модуль мультиплеера распакован и готов. Откройте «Мультиплеер» ещё раз — можно создавать комнаты или подключаться.</p>'); }
-    else { mdl('<h3>Ошибка</h3><p>' + escH((r && r.error) || 'Неизвестная ошибка') + '</p>'); }
-  }catch(e){ mdl('<h3>Ошибка</h3><p>' + escH(String(e)) + '</p>'); }
-}
-
-async function mpCreate(){
-  var room = (document.getElementById('mpr') || {}).value, port = parseInt((document.getElementById('mpp') || {}).value) || 27015;
-  var r = await window.api.mpCreate(room, port);
-  if(r && r.ok){ mdl('<h3>Комната создана</h3><p>Сессия запущена на порту ' + port + '. Отправьте другу свой Tailscale IP и этот порт — в комнату могут зайти до 4 друзей.</p>'); }
-  else { mdl('<h3>Ошибка</h3><p>Не удалось создать комнату. Проверьте порт (1024–65535) и свободен ли он.</p>'); }
-}
-
-async function mpJoin(){
-  var host = (document.getElementById('mph') || {}).value, port = parseInt((document.getElementById('mhp') || {}).value) || 27015;
-  var name = (document.getElementById('mpn') || {}).value || 'Игрок';
-  if(!host){ mdl('<h3>Ошибка</h3><p>Введите адрес хоста.</p>'); return; }
-  var r = await window.api.mpJoin(host, port, name);
-  if(r && r.ok){ mpOpen(); } else { mdl('<h3>Ошибка</h3><p>Не удалось запустить подключение.</p>'); }
-}
 
 function mpLeave(){ window.api.mpLeave(); setTimeout(function(){ try{ if(typeof mpRender==='function') mpRender(); }catch(e){} }, 400); }
 
-// ===== Раздел «Мультиплеер»: лобби на 5 слотов, готовность, автозапуск игры =====
 var _mpPoll = null, _mpAvCache = {};
 
 function mpRender(){
@@ -1855,24 +1789,57 @@ function mpRender(){
   }, 1500);
 }
 
+// запасной способ копирования: в Electron со старых сборок Clipboard API может быть недоступен
+function mpClip(txt){
+  try{
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  }catch(e){ return false; }
+}
 function mpCopy(txt){
-  try { navigator.clipboard.writeText(txt); toast('Скопировано'); } catch(e){}
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('Скопировано'); }, function(){ toast(mpClip(txt) ? 'Скопировано' : 'Не удалось скопировать'); });
+      return;
+    }
+  }catch(e){}
+  toast(mpClip(txt) ? 'Скопировано' : 'Не удалось скопировать');
 }
 
-// сырой RGBA 32x32 (base64) -> dataURL png для отображения
+// приглашение другу одной строкой: адрес, порт, название комнаты и что нажать
+async function mpInvite(){
+  try{
+    var info = await mpFetch(), st = (info && info.state) || {}, ni = await window.api.mpNetInfo();
+    var addr = (ni && (ni.tailscale || ni.lan)) || '';
+    if(!addr){ toast('Не удалось определить адрес этой машины'); return; }
+    var port = (st.port | 0) || (ni && ni.port) || 27015;
+    var txt = 'GTA 6 RP — заходи в комнату «' + (st.room || 'Star Room') + '». Адрес: ' + addr + ', порт: ' + port
+      + '. В лаунчере открой «Мультиплеер» → «Подключиться», вставь адрес и порт, впиши имя и нажми «Готов».';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ await navigator.clipboard.writeText(txt); toast('Приглашение скопировано — отправь другу'); return; }catch(e){}
+    }
+    toast(mpClip(txt) ? 'Приглашение скопировано — отправь другу' : 'Не удалось скопировать приглашение');
+  }catch(e){ toast('Не удалось составить приглашение'); }
+}
+
+// сырой RGBA 32x32 (base64) -> dataURL png для отображения.
+// В профиле (acc.avatar/acc.avv) лежит dataURL или URL картинки, а не сырой RGBA —
+// такие значения отдаём как есть, иначе аватар в лобби не показывался.
 function mpAvImg(b64){
   if(!b64) return null;
+  if(/^data:image\//.test(b64) || /^https?:\/\//.test(b64)) return b64;
   var key = b64.length + ':' + b64.slice(0, 24);
   if(_mpAvCache[key] !== undefined) return _mpAvCache[key];
   try{
     var bin = atob(b64), n = bin.length / 4;
     if(n !== 1024) throw 0;
+    for(var j = 0; j < bin.length; j++) if(bin.charCodeAt(j) > 255) throw 0;
     var cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
     var g = cv.getContext('2d'), im = g.createImageData(32, 32);
-    for(var i = 0; i < n; i++){
-      im.data[i*4]   = bin.charCodeAt(i*4);   im.data[i*4+1] = bin.charCodeAt(i*4+1);
-      im.data[i*4+2] = bin.charCodeAt(i*4+2); im.data[i*4+3] = bin.charCodeAt(i*4+3);
-    }
+    var u8 = new Uint8Array(4096);
+    for(var q = 0; q < 4096; q++) u8[q] = bin.charCodeAt(q);
+    im.data.set(u8);
     g.putImageData(im, 0, 0);
     _mpAvCache[key] = cv.toDataURL('image/png');
   }catch(e){ _mpAvCache[key] = null; }
@@ -1896,7 +1863,10 @@ async function mpTick(){
     // нет активной сессии -> форма создания/подключения.
     // Уже нарисована? Не перерисовываем — иначе ввод сбрасывается каждым тиком опроса.
     if(document.getElementById('mpxpanel')) return;
-    box.innerHTML = mpFormsHtml(st, ni);
+    var dead = '';
+    if(st && s === 'offline') dead = '<div class="mpx-note">Прошлая сессия закрыта или связь с ней потеряна. Создай комнату заново или подключись к другу.</div>';
+    if(st && s === 'disconnected') dead = '<div class="mpx-note">' + escH(st.err || 'Нет связи с хостом') + '</div>';
+    box.innerHTML = dead + mpFormsHtml(st, ni);
     mpxTab('create');
     mpxLoadGal();
     return;
@@ -1905,19 +1875,39 @@ async function mpTick(){
   var h = '';
   if(s === 'error'){
     h += '<div class="mpx-err"><b>Не получилось:</b> ' + escH(st.err || 'неизвестная ошибка') + '</div>';
+  } else if(st.err && s !== 'go'){
+    h += '<div class="mpx-err">' + escH(st.err) + '</div>';
   }
   // верхняя панель состояния
   var pl = (st.players || []);
   var maxN = (st.max | 0) || 5;
+  var caddr = ni ? (ni.tailscale || ni.lan || '') : '';
   h += '<div class="mpx-top"><span class="mpx-rn">' + escH(st.room || 'Комната') + '</span>'
      + '<span class="mpx-badge' + (st.mode === 'host' ? '' : ' g') + '">' + (st.mode === 'host' ? 'ХОСТ' : 'ГОСТЬ') + '</span>'
      + '<span class="mpx-pill">Порт: ' + (st.port|0) + '</span>'
      + '<span class="mpx-pill' + (pl.length < 2 ? ' warn' : '') + '">Игроков: ' + pl.length + '/' + maxN + '</span>';
-  if(st.mode === 'host' && ni){
-    var caddr = ni.tailscale || ni.lan;
-    if(caddr) h += '<span class="mpx-pill cp" data-cp="' + escH(caddr) + '" onclick="mpCopy(this.dataset.cp)" title="Нажми, чтобы скопировать">' + (ni.tailscale ? 'Tailscale: ' : 'IP: ') + escH(caddr) + '</span>';
+  if(caddr){
+    h += '<span class="mpx-pill cp" data-cp="' + escH(caddr) + '" onclick="mpCopy(this.dataset.cp)" title="Нажми, чтобы скопировать">'
+       + (ni.tailscale ? 'Tailscale: ' : 'IP: ') + escH(caddr) + '</span>';
+  }
+  if(st.mode === 'host'){
+    h += '<button class="mpx-pill cp" style="cursor:pointer;font-family:inherit" onclick="mpInvite()" title="Скопировать текст приглашения с адресом и портом">Пригласить друга</button>';
+  }
+  if(s === 'connecting'){
+    h += '<span class="mpx-pill warn">Подключение…</span>';
+  } else if(s === 'listening'){
+    h += '<span class="mpx-pill">Ждём игроков</span>';
+  } else if(s === 'connected'){
+    h += '<span class="mpx-pill">В сети</span>';
   }
   h += '</div>';
+  // подсказка по сети: без Tailscale через интернет не соединиться
+  if(st.mode === 'host' && ni && !ni.tailscale && s !== 'go'){
+    h += '<div class="mpx-note">Адрес для игры через интернет — сеть Tailscale. Без неё друзья смогут зайти только по локальной сети (или пробросив порт ' + (st.port|0) + ' на роутере).</div>';
+  }
+  if(st.mode !== 'host' && s === 'connecting' && typeof st.lasterr === 'string' && st.lasterr){
+    h += '<div class="mpx-note">' + escH(st.lasterr) + '</div>';
+  }
 
   // сетка лобби: слоты по размеру комнаты — имя, аватар и готовность каждого
   var selfIdx = (st.self | 0);
@@ -1929,16 +1919,25 @@ async function mpTick(){
     var rdy = !!(p && p.ready);
     var av = p ? mpAvImg(p.av) : null;
     var me = (i === selfIdx);
+    var ping = (p && i !== selfIdx && i !== 0) ? ' · ' + (p.lat | 0) + ' мс' : '';
     h += '<div class="mpx-slot' + (rdy ? ' rd' : '') + (me ? ' me' : '') + (p ? '' : ' emp') + '">'
        + (av ? '<img src="' + av + '" alt="">' : '<span class="mpx-avaq">' + escH((nm.charAt(0) || '?')).toUpperCase() + '</span>')
        + '<div class="nm">' + nm + (me ? ' <span style="opacity:.55;font-weight:600">(ты)</span>' : '') + '</div>'
-       + '<div class="st2">' + (rdy ? '✓ готов' : (p ? 'ожидает…' : 'свободно')) + '</div></div>';
+       + '<div class="st2">' + (rdy ? '✓ готов' : (p ? 'ожидает…' : 'свободно')) + ping + '</div></div>';
   }
   h += '</div>';
 
   if(s === 'go'){
-    h += '<div class="mpx-gob">🚀 Все готовы — игра запускается одновременно на всех компьютерах. Сюжет и интро отключены.</div>';
+    h += '<div class="mpx-gob"><span>🚀 Все готовы — игра запускается одновременно на всех компьютерах. Сюжет и интро отключены.</span>'
+       + '<button class="mpx-pill cp" style="cursor:pointer;font-family:inherit" onclick="mpOpenGame()">Запустить игру вручную</button></div>';
   }
+
+  // кнопки ручного запуска игры: авто-старт срабатывает на GO, но если окно
+  // лаунчера не на переднем плане или игру закрыли — её можно открыть отсюда
+  h += '<div class="mpx-actions">'
+     + '<button class="mpx-pill cp" style="cursor:pointer;font-family:inherit" onclick="mpOpenGame()">' + (s === 'go' ? 'Открыть игру ещё раз' : 'Запустить игру вручную') + '</button>'
+     + (st.mode === 'host' && s !== 'go' ? '<button class="mpx-pill cp" style="cursor:pointer;font-family:inherit" onclick="mpInvite()">Пригласить друга</button>' : '')
+     + '</div>';
 
   // нижняя панель действий: «Закрыть» слева, крупная кнопка готовности справа
   var rdySelf = !!st.ready_self;
@@ -1975,7 +1974,7 @@ function mpFormsHtml(st, ni){
     '<div class="mpx-seg" id="mpxseg"><button id="mpxt1" class="on" onclick="mpxTab(\'create\')">Создать лобби</button><button id="mpxt2" onclick="mpxTab(\'join\')">Подключиться</button></div>' +
     '<div id="mpxpanel"></div>' +
     '<div class="mpx-galhead"><h3>Аватары сообщества — Firebase</h3><button class="mpx-pub" onclick="mpxPub()">Опубликовать свой</button></div>' +
-    '<div id="mpxgal" style="margin-top:14px"></div></div>';
+    '<div id="mpxgal" class="mpx-gal"></div></div>';
 }
 
 // ===== вкладки лобби, сохранение ввода и галерея Firebase =====
@@ -1990,24 +1989,32 @@ function mpxTab(t){
   var el=document.getElementById('mpxpanel'); if(!el)return;
   if(t==='create'){
     el.innerHTML='<div class="mpx-card c"><h3>Создать лобби</h3>'
-      +'<p class="hint">Ты станешь хостом. Отправь другу IP/адрес Tailscale и порт комнаты — он подключится сам.</p>'
-      +'<span class="mpx-lab">Название комнаты</span><input class="mpx-inp" type="text" id="mpn2" placeholder="Комната друга">'
-      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mpp2" value="27015"></span></div>'
+      +'<p class="hint">Ты станешь хостом. Отправь другу IP/адрес Tailscale и порт комнаты — он подключится сам. Позже адрес с портом и текст приглашения можно скопировать из лобби одной кнопкой.</p>'
+      +'<span class="mpx-lab">Название комнаты</span><input class="mpx-inp" type="text" id="mpn2" maxlength="40" placeholder="Star Room" onkeydown="mpxEnter(event,\'create\')">'
+      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт (1024–65535)</span><input class="mpx-inp" type="number" id="mpp2" min="1024" max="65535" value="27015" onkeydown="mpxEnter(event,\'create\')"></span></div>'
       +'<span class="mpx-lab">Размер комнаты — от 2 до 5 человек</span>'
       +'<div id="mpxslots" style="display:flex;gap:8px;margin:-2px 0 14px"></div>'
       +mpxAvRow()
-      +'<button class="mpx-btn blu" onclick="mpCreate2()">Создать комнату</button></div>';
+      +'<button class="mpx-btn blu" id="mpxCreateBtn" onclick="mpCreate2()">Создать комнату</button>'
+      +'<details class="mpx-help"><summary>Как играть через интернет (Tailscale)</summary><ol>'
+      +'<li>Хост ставит <b>Tailscale</b> (tailscale.com/download) и входит через Google/любой аккаунт.</li>'
+      +'<li>В трее Tailscale → «Copy IP address»: адрес <b>100.x.y.z</b>. Это адрес комнаты.</li>'
+      +'<li>Друзья ставят Tailscale и принимают приглашение в ту же сеть (или входят в тот же аккаунт).</li>'
+      +'<li>Друг: «Мультиплеер» → «Подключиться», адрес 100.x.y.z, порт комнаты (по умолчанию 27015), своё имя, «Подключиться».</li>'
+      +'<li>Когда в лобби видно всех — жмите «Готов» у каждого. Игра стартует одновременно, сразу в свободном мире.</li>'
+      +'</ol><p>Без Tailscale работает локальная сеть (192.168.x.x) или проброс порта на роутере.</p></details>'
+      +'</div>';
     mpxSlotsInit();
   }else{
     var L=window.__mplast||null,last='';
     if(L&&L.ip)last='<span class="mpx-lab">Недавние</span><div class="mpx-chips"><span class="mpx-chip b" onclick="mpQuickJoin()">'+escH(L.name||'друг')+' · '+escH(L.ip)+':'+(L.port|0)+'</span></div>';
     el.innerHTML='<div class="mpx-card j"><h3>Подключиться к другу</h3>'
       +'<p class="hint">Чтобы играть через интернет, оба ПК должны быть в одной сети Tailscale (настройки → инструкция). Впиши адрес хоста из его комнаты.</p>'
-      +'<span class="mpx-lab">IP или адрес хоста</span><input class="mpx-inp" type="text" id="mph2" placeholder="100.x.y.z (Tailscale) или 192.168.0.5">'
-      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт</span><input class="mpx-inp" type="number" id="mhp2" value="27015"></span>'
-      +'<span><span class="mpx-lab">Твоё имя</span><input class="mpx-inp" type="text" id="mpnm2" placeholder="Игрок"></span></div>'
+      +'<span class="mpx-lab">IP или адрес хоста</span><input class="mpx-inp" type="text" id="mph2" maxlength="253" placeholder="100.x.y.z (Tailscale) или 192.168.0.5" onkeydown="mpxEnter(event,\'join\')">'
+      +'<div class="mpx-row2"><span><span class="mpx-lab">Порт (1024–65535)</span><input class="mpx-inp" type="number" id="mhp2" min="1024" max="65535" value="27015" onkeydown="mpxEnter(event,\'join\')"></span>'
+      +'<span><span class="mpx-lab">Твоё имя</span><input class="mpx-inp" type="text" id="mpnm2" maxlength="24" placeholder="Игрок" onkeydown="mpxEnter(event,\'join\')"></span></div>'
       +last+mpxAvRow()
-      +'<button class="mpx-btn" onclick="mpJoin2()">Подключиться</button></div>';
+      +'<button class="mpx-btn" id="mpxJoinBtn" onclick="mpJoin2()">Подключиться</button></div>';
   }
   mpxRestoreInp();
 }
@@ -2098,11 +2105,18 @@ function mpxLoadGal(){
     if(_MPGAL.length>24)_MPGAL=_MPGAL.slice(0,24);
     mpxGalRender();
   }).catch(function(){
-    g.innerHTML='<div class="mpx-empty">Галерея недоступна — открой в Firebase правила ветку «mp_avatars» на чтение и запись.</div>';
+    _MPGAL=[];
+    mpxGalRender('no');
+    // если интернет пропал посреди сессии — не затираем предупреждениеми
+    if(_mpGalWarned) return; _mpGalWarned = true;
+    toast('Галерея аватаров недоступна — Firebase не отвечает или правила не открыты');
   });
 }
-function mpxGalRender(){
+var _mpGalWarned = false;
+function mpxGalRender(err){
   var g=document.getElementById('mpxgal'); if(!g)return; var h='';
+  g.className='mpx-gal';
+  if(err==='no'){ g.innerHTML='<div class="mpx-empty">Галерея недоступна — Firebase не отвечает или правила ветки «mp_avatars» не открыты на чтение и запись. Это не мешает создать комнату: свой аватар можно загрузить кнопкой выше.</div>'; return; }
   if(!_MPGAL.length)h='<div class="mpx-empty">В галерее пока пусто. Опубликуй свой аватар — друзьям так проще выбрать одинаковых персонажей.</div>';
   _MPGAL.forEach(function(it){
     var img=mpAvImg(it.v.data); var sel=(MPSEL&&MPSEL.k===it.k)?' sel':'';
@@ -2118,6 +2132,10 @@ function mpxPick(k){
   mpxGalRender();
   var act=(document.getElementById('mpxt2')&&document.getElementById('mpxt2').className==='on')?'join':'create';
   mpxTab(act); toast('Аватар выбран — отправится при создании/подключении');
+}
+// Enter в полях формы = нажать основную кнопку вкладки (создать/подключиться)
+function mpxEnter(e, t){
+  if(e && e.key === 'Enter'){ e.preventDefault(); if(t === 'join') mpJoin2(); else mpCreate2(); }
 }
 async function mpxPub(){
   var nm=((typeof acc!=='undefined'&&acc&&(acc.username||acc.name))||'Игрок').slice(0,24);
@@ -2148,27 +2166,77 @@ async function mpxPub(){
   mpxLoadGal();
 }
 
+// Порт: только целое 1024..65535. Раньше любое значение молча превращалось в 27015,
+// и друзья не понимали, почему подключение идёт не туда.
+function mpxPort(id){
+  var inp = document.getElementById(id), raw = (inp && inp.value || '').trim();
+  var n = parseInt(raw, 10);
+  if(!/^\d+$/.test(raw) || !(n >= 1024 && n <= 65535)) return 0;
+  return n;
+}
+// адрес хоста: IP-литерал, имя хоста или имя Tailscale-машины (без пробелов, слэшей и схемы)
+function mpxHostOk(h){
+  if(!h || h.length > 253) return false;
+  if(/^[a-z][a-z0-9+.-]*:\/\//i.test(h)) return false;   // http:// лишним не будет — только адрес
+  h = h.replace(/^\[|\]$/g, '');
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return h.split('.').every(function(x){ var v = parseInt(x, 10); return v >= 0 && v <= 255; });
+  return /^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9_])?$/.test(h);
+}
+
+// блокируем кнопку на время запроса: без этого двойной клик запускал два процесса сессии
+function mpxBusy(id, on){
+  var b = document.getElementById(id); if(!b) return;
+  b.disabled = on; b.style.opacity = on ? '.55' : ''; b.style.cursor = on ? 'wait' : '';
+}
+
 async function mpCreate2(){
-  var room = (document.getElementById('mpn2')||{}).value || 'Star Room';
-  var port = parseInt((document.getElementById('mpp2')||{}).value) || 27015;
-  var av = await mpGetAvatar();
-  var r = await window.api.mpCreate(room, port, av, mpxMaxVal());   // av — путь к файлу avatar.bin или null
-  if(r && r.ok){ setTimeout(mpRender, 600); } else { toast((r&&r.error)||'Не удалось создать комнату — проверь порт'); }
+  if(mpxBusy._c){ return; }
+  var room = ((document.getElementById('mpn2')||{}).value || '').trim().slice(0, 40) || 'Star Room';
+  var port = mpxPort('mpp2');
+  if(!port){ toast('Порт должен быть числом от 1024 до 65535'); return; }
+  mpxBusy._c = true; mpxBusy('mpxCreateBtn', true);
+  try{
+    var av = await mpGetAvatar();
+    var hname = '';
+    try{ hname = ((typeof acc!=='undefined' && acc && (acc.username || acc.name || acc.login)) || '').trim().slice(0, 24); }catch(e){}
+    var r = await window.api.mpCreate(room, port, av, mpxMaxVal(), hname);   // av — путь к файлу avatar.bin или null
+    if(r && r.ok){ setTimeout(mpRender, 600); }
+    else { toast((r&&r.error)||(r&&r.msg)||'Не удалось создать комнату — проверь порт (может быть занят)'); }
+  }catch(e){ toast('Не удалось создать комнату'); }
+  finally{ mpxBusy._c = false; mpxBusy('mpxCreateBtn', false); }
 }
 
 async function mpJoin2(){
-  var host = (document.getElementById('mph2')||{}).value || '';
-  var port = parseInt((document.getElementById('mhp2')||{}).value) || 27015;
-  var name = (document.getElementById('mpnm2')||{}).value || 'Игрок';
-  if(!host){ toast('Введи адрес хоста'); return; }
-  var av = await mpGetAvatar();
-  var r = await window.api.mpJoin(host, port, name, av);
-  if(r && r.ok){ setTimeout(mpRender, 600); } else { toast((r&&r.error)||'Не удалось подключиться'); }
+  if(mpxBusy._j){ return; }
+  var host = ((document.getElementById('mph2')||{}).value || '').trim().replace(/^\[|\]$/g, '');
+  var port = mpxPort('mhp2');
+  var name = ((document.getElementById('mpnm2')||{}).value || '').trim().slice(0, 24) || 'Игрок';
+  if(!host){ toast('Введи адрес хоста — IP из лобби друга'); return; }
+  if(!mpxHostOk(host)){ toast('Адрес не похож на IP или имя хоста: нужно, например, 100.64.0.5 или my-pc.tailnet.ts.net'); return; }
+  if(!port){ toast('Порт должен быть числом от 1024 до 65535'); return; }
+  mpxBusy._j = true; mpxBusy('mpxJoinBtn', true);
+  try{
+    var av = await mpGetAvatar();
+    var r = await window.api.mpJoin(host, port, name, av);
+    if(r && r.ok){
+      try{ localStorage.setItem('mplast', JSON.stringify({ ip: host, port: port, name: name })); }catch(e){}
+      setTimeout(mpRender, 600);
+    } else { toast((r&&r.error)||(r&&r.msg)||'Не удалось подключиться'); }
+  }catch(e){ toast('Не удалось подключиться'); }
+  finally{ mpxBusy._j = false; mpxBusy('mpxJoinBtn', false); }
 }
 
 async function mpInstIn(){
   var r = await window.api.mpInstall();
   if(r && r.ok){ setTimeout(mpTick, 300); } else { toast((r&&r.error)||'Ошибка установки'); }
+}
+
+async function mpOpenGame(){
+  try{
+    var r = await window.api.mpLaunch();
+    if(r && r.ok){ toast(r.already ? 'Игра уже запущена' : 'Запускаю игру…'); }
+    else { toast((r && r.msg) || 'Не удалось запустить игру'); }
+  }catch(e){ toast('Не удалось запустить игру'); }
 }
 
 async function mpToggleReady(){

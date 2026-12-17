@@ -209,7 +209,10 @@ class MpSession
     static void RunHost(string[] args)
     {
         int port = GetInt(args, "--port", 27015);
-        _room = GetStr(args, "--room", "Star Room");
+        // имя комнаты: без переводов строк и лишних пробелов, максимум 40 символов
+        _room = (GetStr(args, "--room", "Star Room") ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+        if (_room.Length == 0) _room = "Star Room";
+        if (_room.Length > 40) _room = _room.Substring(0, 40);
         _hostName = CleanName(GetStr(args, "--name", "Игрок"));
         _hostAv = ReadAv(GetStr(args, "--avatarfile", ""));
         _maxRoom = Math.Max(MIN_ROOM, Math.Min(MAX_ROOM, GetInt(args, "--max", MAX_ROOM)));
@@ -298,6 +301,8 @@ class MpSession
                     }
                     Log("guest connected: " + c.Name);
                     w.WriteLine("WELCOME");
+                    // имя комнаты и размер — чтобы гость видел их в лобби, а не пустоту
+                    w.WriteLine("ROOM " + _maxRoom + " " + _room);
                     // свой слот: 0 — хост, гость i занимает слот i+1
                     int mySlot;
                     lock (Sync) { mySlot = Conns.IndexOf(c) + 1; }
@@ -386,7 +391,7 @@ class MpSession
                 go = true;
                 foreach (Conn c in Conns) if (!c.Ready) { go = false; break; }
             }
-            WriteState("host", _goSent ? "go" : "listening", _room, _hostPort, true, list, 0, null);
+            WriteState("host", (go || _goSent) ? "go" : "listening", _room, _hostPort, true, list, 0, null);
             if (go)
             {
                 _goSent = true;
@@ -400,11 +405,18 @@ class MpSession
 
     static void SyncClient(List<PInfo> pl, int port, bool goSeen, string err)
     {
+        SyncClient(pl, port, goSeen, err, null, 0);
+    }
+
+    static void SyncClient(List<PInfo> pl, int port, bool goSeen, string err, string room, int maxN)
+    {
         for (int i = 0; i < pl.Count; i++)
             if (string.IsNullOrEmpty(pl[i].Av) && i < AvArr.Length && !string.IsNullOrEmpty(AvArr[i])) pl[i].Av = AvArr[i];
         int idx = 0;
         if (_selfSlot >= 0 && _selfSlot < pl.Count) idx = _selfSlot;
-        WriteState("client", goSeen ? "go" : "connected", "", port, false, new List<PInfo>(pl), idx, err);
+        if (maxN > 0) _maxRoom = Math.Max(MIN_ROOM, Math.Min(MAX_ROOM, maxN));
+        if (!string.IsNullOrEmpty(room)) _room = room;
+        WriteState("client", goSeen ? "go" : (_selfSlot >= 0 || pl.Count > 0 ? "connected" : "connecting"), _room, port, false, new List<PInfo>(pl), idx, err);
     }
 
     static void RunClient(string[] args)
@@ -510,6 +522,16 @@ class MpSession
                         }
                     }
                     else if (ln.StartsWith("SLOT")) { _selfSlot = SafeInt(ln.Length > 5 ? ln.Substring(5).Trim() : "-1", -1); SyncClient(pl, port, _goSeen, null); }
+                    else if (ln.StartsWith("ROOM "))
+                    {
+                        string rb = ln.Substring(5);
+                        int sp = rb.IndexOf(' ');
+                        int mm = sp > 0 ? SafeInt(rb.Substring(0, sp), MAX_ROOM) : MAX_ROOM;
+                        string rn = sp > 0 ? rb.Substring(sp + 1) : "";
+                        if (!string.IsNullOrEmpty(rn)) _room = rn.Length > 40 ? rn.Substring(0, 40) : rn;
+                        _maxRoom = Math.Max(MIN_ROOM, Math.Min(MAX_ROOM, mm));
+                        SyncClient(pl, port, _goSeen, null);
+                    }
                     else if (ln.StartsWith("PLAV"))
                     {
                         string[] pv = ln.Split(' ');

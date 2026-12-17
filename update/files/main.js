@@ -1400,7 +1400,19 @@ ipcMain.handle('port:fsr', (_, d) => {
 });
 ipcMain.on('port:logs', () => { const l = path.join(app.getPath('documents'), 'Star', 'logs'); try { fs.mkdirSync(l, { recursive: true }); } catch (e) {} shell.openPath(l); });
 // ---- сохранения игры: экспорт в папку StarSaves рядом с игрой и импорт оттуда (как пункты F1-меню) ----
-const dataDir = () => process.env.VICTORY_DATA_DIR || (process.env.VICTORY_HOME ? path.join(process.env.VICTORY_HOME, 'data') : path.join(process.env.LOCALAPPDATA || '', 'victory', 'data'));
+// Игра StarProject хранит сохранения в %APPDATA%\StarProject\data (env STARPROJECT_DATA_DIR в launch.ps1).
+// Старый путь victory\data — только запасной вариант для не-port-сборок.
+const dataDir = () => {
+  const cands = [
+    process.env.VICTORY_DATA_DIR,
+    process.env.STARPROJECT_DATA_DIR,
+    path.join(app.getPath('appData'), 'StarProject', 'data'),
+    process.env.VICTORY_HOME ? path.join(process.env.VICTORY_HOME, 'data') : null,
+    path.join(process.env.LOCALAPPDATA || '', 'victory', 'data')
+  ].filter(Boolean);
+  for (const c of cands) { try { if (fs.existsSync(c) && fs.readdirSync(c).length) return c; } catch (e) {} }
+  return cands[0];
+};
 const savesDir = d => path.join(path.dirname(d), 'StarSaves'), stampS = () => new Date().toISOString().replace(/[:.]/g, '-');
 ipcMain.handle('save:export', (_, d) => {
   try { const src = dataDir(); if (!fs.existsSync(src)) return { ok: false, code: 'none' }; const dest = path.join(savesDir(d), stampS()); fs.mkdirSync(dest, { recursive: true }); fs.cpSync(src, dest, { recursive: true }); return { ok: true, dest }; } catch (e) { return { ok: false, code: 'err' }; }
@@ -1643,7 +1655,13 @@ function storyRestore() {  // возвращаем сюжетные паки о�
 
 // ==== Multiplayer (rooms up to 5 people): mp-session.exe from port-files/mp-tool ====
 const MP_DIR = () => path.join(app.getPath('appData'), 'StarProject', 'mp-tool');
-const MP_EXE_SRC = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'mp-tool', 'mp-session.exe');
+// exe берём рядом с main.js (в обновлении это папка updates\vX.Y.Z со свежими port-files),
+// а если там его нет (установленный лаунчер без обновления) — из resources рядом с app.asar.
+const MP_EXE_SRC = () => {
+  const local = path.join(__dirname, 'port-files', 'mp-tool', 'mp-session.exe');
+  try { if (require('fs').existsSync(local)) return local; } catch (e) {}
+  return path.join(app.isPackaged ? process.resourcesPath : __dirname, 'port-files', 'mp-tool', 'mp-session.exe');
+};
 let mpProc = null;
 
 ipcMain.handle('mp:status', async () => {
@@ -1720,10 +1738,11 @@ const mpSpawn = args => {
   } catch (e) { mpProc = null; return null; }
 };
 
-ipcMain.handle('mp:create', (_, room, port, avatarPath, maxPlayers) => {
+ipcMain.handle('mp:create', (_, room, port, avatarPath, maxPlayers, name) => {
   const r = String(room || '').trim().slice(0, 40) || 'Star Room';
   let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
-  const a = ['host', '--port', String(p), '--room', r];
+  const hn = String(name || '').trim().slice(0, 24) || 'Игрок';
+  const a = ['host', '--port', String(p), '--room', r, '--name', hn];
   const mx = Math.max(2, Math.min(5, parseInt(maxPlayers) || 5)); a.push('--max', String(mx));   // от 2 до 5: в одиночку комната не стартует
   const ap = String(avatarPath || '');
   try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
@@ -1734,7 +1753,7 @@ ipcMain.handle('mp:create', (_, room, port, avatarPath, maxPlayers) => {
 ipcMain.handle('mp:join', (_, host, port, name, avatarPath) => {
   const h = String(host || '').trim().slice(0, 253);
   let p = parseInt(port) || 27015; if (p < 1024 || p > 65535) p = 27015;
-  const n = String(name || '').trim().slice(0, 32) || 'Player';
+  const n = String(name || '').trim().slice(0, 24) || 'Игрок';
   const a = ['client', '--host', h, '--port', String(p), '--name', n];
   const ap = String(avatarPath || '');
   try { if (ap && fs.existsSync(ap)) a.push('--avatarfile', ap); } catch {}
@@ -1846,6 +1865,20 @@ const mpStorySweeper = setInterval(() => {
     if (age > 120000 && !gameRunning()) storyRestore(); } catch {}
 }, 5000);
 
+// ручной запуск игры из лобби (кнопка «Запустить игру вручную» / «Открыть игру ещё раз»):
+// тот же launchPort, что и авто-старт, но по явному нажатию; второй экземпляр игры не открываем
+ipcMain.handle('mp:launch', async () => {
+  try {
+    if (gameRunning()) return { ok: true, already: true };
+    const gd = autoGameDir();
+    if (!gd) return { ok: false, msg: 'Не найдена папка игры (game_scarlett_master.exe). Укажите её в настройках лаунчера.' };
+    const r = await launchPort(gd, 1);
+    if (r && r.ok === false) return { ok: false, msg: r.msg || 'Не удалось запустить игру' };
+    mpLaunched = true;
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; }
+});
+
 ipcMain.handle('mp:leave', () => {
   try { mpKillOrphan(); } catch {}
   try { if (mpProc) mpProc.kill(); } catch {}
@@ -1857,8 +1890,15 @@ ipcMain.handle('mp:leave', () => {
   ['state.json', 'role.txt'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsL.existsSync(p)) fsL.unlinkSync(p); } catch (e) {} });
   ['host.ready.flag', 'client.ready.flag'].forEach(f => { try { const p = path.join(MP_DIR(), f); if (fsL.existsSync(p)) fsL.unlinkSync(p); } catch (e) {} });
   try { mpLaunched = false; } catch (e) {}
+  // Если игра ещё идёт — сюжетные паки вернутся, когда она закроется (mpStorySweeper);
+  // если игра уже не запущена — возвращаем сразу, не оставляя игру без сюжета навсегда.
+  try { if (!gameRunning()) storyRestore(); } catch (e) {}
   return { ok: true };
 });
+
+// Закрытие лаунчера не должно оставлять сироту mp-session.exe, которая держит порт
+// и продолжает писать state.json уже после выхода из приложения.
+app.on('before-quit', () => { try { mpKillOrphan(); try { if (!gameRunning()) storyRestore(); } catch (e) {} } catch (e) {} });
 
 // Авто-развёртывание модуля MP: игрокам, обновившим лаунчер через пакет обновления,
 // он появляется сам — без новой полной установки установщика.
@@ -1867,9 +1907,8 @@ app.whenReady().then(() => {
     const fsA = require('fs');
     const exeD = path.join(MP_DIR(), 'mp-session.exe');
     if (fsA.existsSync(exeD)) return;
-    const cands = [];
+    const cands = [path.join(__dirname, 'port-files', 'mp-tool', 'mp-session.exe')];
     if (app.isPackaged) cands.push(path.join(process.resourcesPath, 'port-files', 'mp-tool', 'mp-session.exe'));
-    cands.push(path.join(__dirname, 'port-files', 'mp-tool', 'mp-session.exe'));
     for (const c of cands) {
       try { if (c && fsA.existsSync(c)) { fsA.mkdirSync(path.dirname(exeD), { recursive: true }); fsA.copyFileSync(c, exeD); return; } } catch {}
     }
